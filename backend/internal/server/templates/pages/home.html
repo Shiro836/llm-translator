@@ -1,0 +1,75 @@
+{{ define "title" }}LLM Translator{{ end }}
+
+{{ define "content" }}
+<div class="home-hero">
+    <h1 class="home-title">LLM Translator</h1>
+    <p class="home-subtitle">AI-powered book translations</p>
+    <button type="button" id="lnreader-plugin-btn" class="btn btn--secondary btn--sm"
+            style="margin-top: 0.75rem"
+            title="Paste into LNReader → Settings → Plugins → Add repository"
+            onclick="copyLNReaderRepo(this)">LNReader Plugin</button>
+    <p class="home-subtitle">Paste into LNReader → Settings → Plugins → Add repository</p>
+</div>
+
+<script>
+// Copies this server's LNReader plugin repository URL. The server serves the
+// repository itself (/.dist/plugins.min.json), so whatever host the page is on
+// is the host the plugin will talk to.
+function copyLNReaderRepo(btn) {
+    var url = window.location.origin + '/.dist/plugins.min.json';
+    var manual = function (err) {
+        console.error('LNReader repository: clipboard write failed', err);
+        window.prompt('Copy the LNReader repository URL:', url);
+    };
+    if (!navigator.clipboard || !navigator.clipboard.writeText) {
+        manual(new Error('clipboard API unavailable'));
+        return;
+    }
+    navigator.clipboard.writeText(url).then(function () {
+        btn.textContent = 'Copied!';
+        setTimeout(function () { btn.textContent = 'LNReader Plugin'; }, 2000);
+    }, manual);
+}
+</script>
+
+<section class="home-section">
+    <div class="home-section-header">
+        <h2 class="home-section-title">Popular</h2>
+        <a href="/library" class="home-section-link"
+           hx-get="/library" hx-target="#page" hx-select="#page"
+           hx-swap="outerHTML transition:true" hx-push-url="true" hx-boost="false"
+        >View all</a>
+    </div>
+    {{ if .Popular }}
+    <div class="book-grid">
+        {{ range .Popular }}
+            {{ template "partials/book_card" . }}
+        {{ end }}
+    </div>
+    {{ else }}
+    <div class="empty-state">
+        <div class="empty-icon">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+            </svg>
+        </div>
+        <h2>No translations yet</h2>
+        <p>Add an original and start translating to see books here.</p>
+    </div>
+    {{ end }}
+</section>
+
+<section class="home-section">
+    <div class="home-section-header">
+        <h2 class="home-section-title">Latest</h2>
+    </div>
+    <div class="home-placeholder">Coming soon</div>
+</section>
+
+<section class="home-section">
+    <div class="home-section-header">
+        <h2 class="home-section-title">Recently Updated</h2>
+    </div>
+    <div class="home-placeholder">Coming soon</div>
+</section>
+{{ end }}

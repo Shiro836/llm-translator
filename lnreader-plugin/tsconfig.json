@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    /* LNReader evaluates a plugin as
+       Function('require', 'module', 'const exports = module.exports = {}; <code>; return exports.default')
+       so the emitted file must be plain CommonJS ES5 with bare require() calls
+       for the @libs/* modules the app injects. No bundler, no import rewriting. */
+    "target": "ES5",
+    "module": "CommonJS",
+    "moduleResolution": "node10",
+    "lib": ["ES2018", "DOM"],
+    "baseUrl": ".",
+    "paths": {
+      "@libs/*": ["./types/libs/*"]
+    },
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "strict": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "removeComments": false
+  },
+  "include": ["src/**/*.ts", "types/**/*.ts"]
+}

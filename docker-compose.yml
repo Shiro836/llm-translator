@@ -1,0 +1,102 @@
+services:
+  postgres:
+    restart: unless-stopped
+    image: pgvector/pgvector:pg18
+    environment:
+      POSTGRES_USER: llm_translator
+      POSTGRES_PASSWORD: llm_translator
+      POSTGRES_DB: llm_translator
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    shm_size: 4g
+    command:
+      - "postgres"
+      # Memory — 16GB dedicated to PG (plenty, leaves ~170GB for the app/LLM stuff)
+      - "-c"
+      - "shared_buffers=8GB"
+      - "-c"
+      - "effective_cache_size=12GB"
+      - "-c"
+      - "work_mem=256MB"
+      - "-c"
+      - "maintenance_work_mem=2GB"
+      # WAL — fast NVMe can handle aggressive WAL
+      - "-c"
+      - "wal_buffers=64MB"
+      - "-c"
+      - "min_wal_size=1GB"
+      - "-c"
+      - "max_wal_size=4GB"
+      - "-c"
+      - "checkpoint_completion_target=0.9"
+      # Parallelism — use those cores
+      - "-c"
+      - "max_worker_processes=16"
+      - "-c"
+      - "max_parallel_workers_per_gather=8"
+      - "-c"
+      - "max_parallel_workers=16"
+      - "-c"
+      - "max_parallel_maintenance_workers=4"
+      # Planner — NVMe = random IO is cheap
+      - "-c"
+      - "random_page_cost=1.1"
+      - "-c"
+      - "effective_io_concurrency=200"
+      # pgvector HNSW build performance
+      - "-c"
+      - "maintenance_work_mem=2GB"
+      # Connections
+      - "-c"
+      - "max_connections=100"
+
+  postgres-v2:
+    restart: unless-stopped
+    image: pgvector/pgvector:pg18
+    environment:
+      POSTGRES_USER: llm_translator
+      POSTGRES_PASSWORD: llm_translator
+      POSTGRES_DB: llm_translator_v2
+    ports:
+      - "5434:5432"
+    volumes:
+      - pgdata_v2:/var/lib/postgresql/data
+    shm_size: 4g
+    command:
+      - "postgres"
+      - "-c"
+      - "shared_buffers=8GB"
+      - "-c"
+      - "effective_cache_size=12GB"
+      - "-c"
+      - "work_mem=256MB"
+      - "-c"
+      - "maintenance_work_mem=2GB"
+      - "-c"
+      - "wal_buffers=64MB"
+      - "-c"
+      - "min_wal_size=1GB"
+      - "-c"
+      - "max_wal_size=4GB"
+      - "-c"
+      - "checkpoint_completion_target=0.9"
+      - "-c"
+      - "max_worker_processes=16"
+      - "-c"
+      - "max_parallel_workers_per_gather=8"
+      - "-c"
+      - "max_parallel_workers=16"
+      - "-c"
+      - "max_parallel_maintenance_workers=4"
+      - "-c"
+      - "random_page_cost=1.1"
+      - "-c"
+      - "effective_io_concurrency=200"
+      - "-c"
+      - "max_connections=100"
+
+volumes:
+  pgdata:
+  pgdata_v2:

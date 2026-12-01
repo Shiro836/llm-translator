@@ -1,0 +1,56 @@
+{{ define "partials/pagination" }}
+{{ if gt .TotalPages 1 }}
+<nav class="pagination">
+    {{ if .PrevURL }}
+    <a href="{{ .PrevURL }}"
+       class="pagination-link pagination-btn"
+       hx-boost="false"
+       hx-get="{{ .PrevURL }}"
+       hx-target="{{ .Target }}"
+       hx-select="{{ .Target }}"
+       hx-swap="outerHTML{{ if .Transition }} transition:true{{ end }}"
+       hx-push-url="true"
+    >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+    </a>
+    {{ else }}
+    <span class="pagination-link pagination-link--disabled">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+    </span>
+    {{ end }}
+
+    {{ range .Pages }}{{ if .Gap }}<span class="pagination-gap">…</span>{{ else if .Current }}<input type="number" class="pagination-link pagination-link--current" min="1" max="{{ $.TotalPages }}" value="{{ .Num }}"
+       title="Page {{ .Num }} of {{ $.TotalPages }} — type a page and press Enter"
+       data-base="{{ $.BaseURL }}" data-extra="{{ $.ExtraQuery }}"
+       onfocus="this.select()"
+       onblur="this.value=this.defaultValue"
+       onkeydown="if(event.key==='Enter'){var n=Math.max(1,Math.min(+this.max,+this.value||1));if(n===+this.defaultValue)return;var u=this.dataset.base+'?page='+n;if(this.dataset.extra){u+='&'+this.dataset.extra}window.location.assign(u)}">{{ else }}<a href="{{ .URL }}"
+       class="pagination-link pagination-btn"
+       hx-boost="false"
+       hx-get="{{ .URL }}"
+       hx-target="{{ $.Target }}"
+       hx-select="{{ $.Target }}"
+       hx-swap="outerHTML{{ if $.Transition }} transition:true{{ end }}"
+       hx-push-url="true"
+    >{{ .Num }}</a>{{ end }}{{ end }}
+
+    {{ if .NextURL }}
+    <a href="{{ .NextURL }}"
+       class="pagination-link pagination-btn"
+       hx-boost="false"
+       hx-get="{{ .NextURL }}"
+       hx-target="{{ .Target }}"
+       hx-select="{{ .Target }}"
+       hx-swap="outerHTML{{ if .Transition }} transition:true{{ end }}"
+       hx-push-url="true"
+    >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+    </a>
+    {{ else }}
+    <span class="pagination-link pagination-link--disabled">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+    </span>
+    {{ end }}
+</nav>
+{{ end }}
+{{ end }}

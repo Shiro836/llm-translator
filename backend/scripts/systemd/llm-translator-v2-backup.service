@@ -1,0 +1,11 @@
+# Weekly DB backup of llm_translator_v2 (see scripts/db_backup.sh).
+# Install: copy this and the .timer to /etc/systemd/system, then
+#   systemctl daemon-reload && systemctl enable --now llm-translator-v2-backup.timer
+[Unit]
+Description=LLM Translator V2 weekly database backup
+After=network.target docker.service
+
+[Service]
+Type=oneshot
+User=forsen
+ExecStart=/home/forsen/repos/llm_translator/backend/scripts/db_backup.sh /home/forsen/repos/llm_translator/backend/cfg/cfg.yaml /home/forsen/backups/llm_translator_v2/weekly 8

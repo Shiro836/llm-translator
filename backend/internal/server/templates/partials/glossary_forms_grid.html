@@ -1,0 +1,37 @@
+{{ define "glossary_forms_grid" }}
+{{/* §3.18: number radio + a 2x6 grid of case inputs. The six indices are the
+     case order И Р Д В Т П and are what published chunks point at. */}}
+<div class="glossary-number">
+    <span class="dialog-label">Number</span>
+    <label class="glossary-number-option">
+        <input type="radio" name="number" value="sg"{{ if eq (printf "%s" .Number) "sg" }} checked{{ end }}> ед.
+    </label>
+    <label class="glossary-number-option">
+        <input type="radio" name="number" value="sg_pl"{{ if eq (printf "%s" .Number) "sg_pl" }} checked{{ end }}> ед. + мн.
+    </label>
+    <label class="glossary-number-option">
+        <input type="radio" name="number" value="pl"{{ if eq (printf "%s" .Number) "pl" }} checked{{ end }}> мн.
+    </label>
+</div>
+
+<div class="glossary-forms-grid">
+    <div class="glossary-forms-col">
+        <span class="dialog-label">Единственное число</span>
+        {{ range .Singular }}
+        <label class="glossary-case-row">
+            <span class="glossary-case-label" title="{{ .Name }}">{{ .Label }}</span>
+            <input type="text" name="{{ .Field }}" class="dialog-input dialog-input--full" value="{{ .Value }}">
+        </label>
+        {{ end }}
+    </div>
+    <div class="glossary-forms-col">
+        <span class="dialog-label">Множественное число</span>
+        {{ range .Plural }}
+        <label class="glossary-case-row">
+            <span class="glossary-case-label" title="{{ .Name }}">{{ .Label }}</span>
+            <input type="text" name="{{ .Field }}" class="dialog-input dialog-input--full" value="{{ .Value }}">
+        </label>
+        {{ end }}
+    </div>
+</div>
+{{ end }}

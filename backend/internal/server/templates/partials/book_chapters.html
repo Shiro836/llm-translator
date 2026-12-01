@@ -1,0 +1,57 @@
+{{ define "book_chapters" }}
+<section id="book-chapters" class="chapter-list"
+         hx-ext="sse" sse-connect="/sse?topic=jobs&translated_book_id={{ .BookID }}"
+         hx-get="/books/{{ .BookID }}/chapters-partial{{ if .FlaggedOnly }}?flagged=1{{ end }}"
+         hx-trigger="sse:translation.done, sse:import.done, sse:refactor.noop, sse:quality.checked, sse:job.status_changed, translation-started from:body, every 30s"
+         hx-swap="outerHTML transition:false">
+    <div class="section-header">
+        <h2 class="section-title">{{ if .FlaggedOnly }}Flagged Chapters{{ else }}Latest Chapters{{ end }}{{ if .ActiveJobs }} <span class="badge badge--translating">Translating ({{ .ActiveJobs }})</span>{{ end }}</h2>
+        <div class="section-header-actions">
+        {{ if .FlaggedOnly }}
+        <a href="/books/{{ .BookID }}" class="btn btn--small"
+           hx-boost="false"
+           hx-get="/books/{{ .BookID }}/chapters-partial"
+           hx-target="#book-chapters"
+           hx-swap="outerHTML transition:false"
+        >Show All Chapters</a>
+        {{ else if .FlaggedCount }}
+        <a href="/books/{{ .BookID }}/chapters?flagged=1" class="btn btn--small"
+           hx-boost="false"
+           hx-get="/books/{{ .BookID }}/chapters-partial?flagged=1"
+           hx-target="#book-chapters"
+           hx-swap="outerHTML transition:false"
+        >Flagged only ({{ .FlaggedCount }})</a>
+        {{ end }}
+        {{ if gt .ChapterCount 10 }}
+        <a href="/books/{{ .BookID }}/chapters" class="btn btn--small"
+           hx-boost="false"
+           hx-get="/books/{{ .BookID }}/chapters"
+           hx-target="#page"
+           hx-select="#page"
+           hx-swap="outerHTML transition:true"
+           hx-push-url="true"
+        >Show All</a>
+        {{ end }}
+        </div>
+    </div>
+    {{ if .Chapters }}
+    <div class="chapter-grid">
+        {{ range .Chapters }}
+        {{ template "partials/chapter_item" . }}
+        {{ end }}
+    </div>
+    {{ else }}
+    {{ if .FlaggedOnly }}
+    <div class="empty-state">
+        <h2>No flagged chapters</h2>
+        <p>The quality check found nothing wrong with the chapters it has seen.</p>
+    </div>
+    {{ else if not .ActiveJobs }}
+    <div class="empty-state">
+        <h2>No chapters yet</h2>
+        <p>Start a translation to see chapters here.</p>
+    </div>
+    {{ end }}
+    {{ end }}
+</section>
+{{ end }}

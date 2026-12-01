@@ -1,0 +1,71 @@
+{{ define "title" }}Sources — LLM Translator{{ end }}
+
+{{ define "content" }}
+<div class="page-header">
+    <div class="page-header-text">
+        <p class="page-label">Browse</p>
+        <h1>Sources</h1>
+        <p class="page-subtitle">Search novels from external sites and import them</p>
+    </div>
+</div>
+
+{{ if .Sites }}
+<div class="source-search-bar">
+    <select id="site-select" class="source-select" onchange="updateSearchTarget()">
+        {{ range .Sites }}
+        <option value="{{ .ID }}">{{ .Name }}</option>
+        {{ end }}
+    </select>
+    <input
+        type="search"
+        id="search-input"
+        name="q"
+        placeholder="Search by title..."
+        autocomplete="off"
+        class="source-search-input"
+    >
+    <button
+        id="search-btn"
+        class="btn btn--primary"
+        hx-get="/sites/{{ .ActiveSite }}/search"
+        hx-target="#search-results"
+        hx-trigger="click"
+        hx-include="#search-input"
+        hx-disabled-elt="this"
+    >
+        <span class="search-btn-text">Search</span>
+        <span class="search-btn-loading">Searching...</span>
+    </button>
+</div>
+
+<div id="search-results"></div>
+
+<div id="book-detail-panel"></div>
+
+<script>
+function updateSearchTarget() {
+    var site = document.getElementById('site-select').value;
+    var btn = document.getElementById('search-btn');
+    btn.setAttribute('hx-get', '/sites/' + site + '/search');
+    htmx.process(btn);
+}
+
+document.getElementById('search-input').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('search-btn').click();
+    }
+});
+</script>
+{{ else }}
+<div class="empty-state">
+    <div class="empty-icon">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9"/>
+        </svg>
+    </div>
+    <h2>No sources configured</h2>
+    <p>No fetcher plugins are registered.</p>
+</div>
+{{ end }}
+{{ end }}

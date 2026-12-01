@@ -1,0 +1,59 @@
+{{ define "title" }}Admin — LLM Translator{{ end }}
+
+{{ define "content" }}
+<div class="page-header">
+    <div class="page-header-text">
+        <p class="page-label">Administration</p>
+        <h1>Users & Permissions</h1>
+        <p class="page-subtitle">{{ .Total }} users</p>
+    </div>
+    <div class="page-actions">
+        <input
+            type="search"
+            name="q"
+            value="{{ .Search }}"
+            placeholder="Search users..."
+            class="search-input"
+            hx-get="/admin"
+            hx-target="#admin-users"
+            hx-select="#admin-users"
+            hx-swap="outerHTML"
+            hx-trigger="input changed delay:300ms, search"
+            hx-push-url="true"
+            hx-include="[name='q']"
+        >
+    </div>
+</div>
+
+<div id="admin-users">
+{{ template "partials/pagination" .Pagination }}
+
+<div class="admin-user-list">
+    {{ range .Users }}
+    <div class="admin-user-row">
+        <div class="admin-user-info">
+            {{ if .AvatarURL }}
+            <img class="admin-user-avatar" src="{{ deref .AvatarURL }}" alt="" width="36" height="36">
+            {{ else }}
+            <div class="admin-user-avatar admin-user-avatar--placeholder">{{ slice .Username 0 1 }}</div>
+            {{ end }}
+            <div>
+                <span class="admin-user-name">{{ .Username }}</span>
+                <span class="admin-user-date">{{ timeago .CreatedAt }}</span>
+            </div>
+        </div>
+        <button class="btn btn--secondary btn--sm"
+                hx-get="/admin/users/{{ .ID }}/permissions"
+                hx-target="#perm-panel"
+                hx-swap="innerHTML">
+            Permissions
+        </button>
+    </div>
+    {{ end }}
+</div>
+
+{{ template "partials/pagination" .Pagination }}
+</div>
+
+<div id="perm-panel"></div>
+{{ end }}

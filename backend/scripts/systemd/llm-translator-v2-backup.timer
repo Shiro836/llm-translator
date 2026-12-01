@@ -1,0 +1,11 @@
+[Unit]
+Description=Weekly llm_translator_v2 database backup
+
+[Timer]
+# Sunday 03:30 local; Persistent catches up a run missed while the machine was off.
+OnCalendar=Sun *-*-* 03:30:00
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

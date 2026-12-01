@@ -1,0 +1,9 @@
+{{ define "partials/book_cover" }}
+<div class="book-cover-wrap" style="view-transition-name: cover-{{ .ID }}">
+    {{ if .CoverURL }}
+    <img src="{{ .CoverURL }}" alt="{{ .Title }}" class="book-cover" fetchpriority="high">
+    {{ else }}
+    <div class="book-cover book-cover--placeholder"><span>{{ slice .Title 0 1 }}</span></div>
+    {{ end }}
+</div>
+{{ end }}

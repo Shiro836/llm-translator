@@ -1,0 +1,13 @@
+{
+  "name": "llm-translator-lnreader-plugin",
+  "version": "2.0.0",
+  "private": true,
+  "description": "LNReader plugin for a self-hosted LLM Translator server",
+  "license": "MIT",
+  "scripts": {
+    "build": "tsc"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}

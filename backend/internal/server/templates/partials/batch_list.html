@@ -1,0 +1,55 @@
+{{ define "batch_list" }}
+<div id="batch-list"
+     hx-get="/jobs/batches-partial"
+     hx-trigger="sse:job.status_changed, every 15s"
+     hx-swap="outerHTML transition:false">
+
+    <p class="page-subtitle" style="margin-bottom: 1.5rem">{{ len .Batches }} batches</p>
+
+    {{ if .Batches }}
+    <div class="batch-list-rows">
+        {{ range .Batches }}
+        <div class="batch-card"
+             hx-get="/jobs/batch/{{ .ID }}"
+             hx-target="#page"
+             hx-select="#page"
+             hx-swap="outerHTML transition:true"
+             hx-push-url="true"
+        >
+            <div class="batch-header">
+                <h3 class="batch-name">{{ if .Name }}{{ deref .Name }}{{ else }}Batch{{ end }}</h3>
+                <span class="batch-count">{{ .Total }} jobs</span>
+            </div>
+            <div class="batch-progress-bar">
+                {{ if .Completed }}<div class="batch-bar batch-bar--completed" style="width: {{ percent .Completed .Total }}%"></div>{{ end }}
+                {{ if .Running }}<div class="batch-bar batch-bar--running" style="width: {{ percent .Running .Total }}%"></div>{{ end }}
+                {{ if .Pending }}<div class="batch-bar batch-bar--pending" style="width: {{ percent .Pending .Total }}%"></div>{{ end }}
+                {{ if .Blocked }}<div class="batch-bar batch-bar--blocked" style="width: {{ percent .Blocked .Total }}%"></div>{{ end }}
+                {{ if .Failed }}<div class="batch-bar batch-bar--failed" style="width: {{ percent .Failed .Total }}%"></div>{{ end }}
+                {{ if .Cancelled }}<div class="batch-bar batch-bar--cancelled" style="width: {{ percent .Cancelled .Total }}%"></div>{{ end }}
+            </div>
+            <div class="batch-stats">
+                {{ if .Completed }}<span class="batch-stat batch-stat--completed">{{ .Completed }} done</span>{{ end }}
+                {{ if .Running }}<span class="batch-stat batch-stat--running">{{ .Running }} running</span>{{ end }}
+                {{ if .Pending }}<span class="batch-stat batch-stat--pending">{{ .Pending }} pending</span>{{ end }}
+                {{ if .Blocked }}<span class="batch-stat batch-stat--blocked">{{ .Blocked }} blocked</span>{{ end }}
+                {{ if .Failed }}<span class="batch-stat batch-stat--failed">{{ .Failed }} failed</span>{{ end }}
+                {{ if .Cancelled }}<span class="batch-stat batch-stat--cancelled">{{ .Cancelled }} cancelled</span>{{ end }}
+            </div>
+            <div class="batch-time">{{ timeago .CreatedAt }}</div>
+        </div>
+        {{ end }}
+    </div>
+    {{ else }}
+    <div class="empty-state">
+        <div class="empty-icon">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 3H8l-2 4h12z"/>
+            </svg>
+        </div>
+        <h2>No jobs yet</h2>
+        <p>Start a translation or fetch to see batches here.</p>
+    </div>
+    {{ end }}
+</div>
+{{ end }}

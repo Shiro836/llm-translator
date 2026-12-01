@@ -1,0 +1,218 @@
+{{ define "partials/nav" }}
+<!-- Header (mobile only, hidden on desktop via CSS) -->
+<header class="app-header">
+    <button class="header-btn drawer-toggle" id="drawer-toggle" aria-label="Menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+    <a href="/" class="header-logo">LLM Translator</a>
+    <div class="header-spacer"></div>
+    {{ if .CurrentUser }}
+    <a href="/profile" class="header-avatar">
+        {{ if .CurrentUser.AvatarURL }}
+        <img src="{{ deref .CurrentUser.AvatarURL }}" alt="" width="28" height="28">
+        {{ else }}
+        <span class="header-avatar-fallback">{{ slice .CurrentUser.Username 0 1 }}</span>
+        {{ end }}
+    </a>
+    {{ else if .AuthProviders }}
+    <a href="/login" class="header-signin">Sign in</a>
+    {{ end }}
+</header>
+
+<!-- Desktop Sidebar (hidden on mobile via CSS) -->
+<aside class="sidebar" id="sidebar">
+    <div class="sidebar-top">
+        <a href="/" class="sidebar-logo">LLM Translator</a>
+    </div>
+    <nav class="sidebar-nav">
+        {{ range .NavPrimary }}
+        <a href="{{ .Path }}" class="sidebar-link" data-path="{{ .Path }}"
+           hx-get="{{ .Path }}" hx-target="#page" hx-select="#page"
+           hx-swap="outerHTML transition:true" hx-push-url="true" hx-boost="false"
+        >
+            <span class="sidebar-icon">{{ icon .Icon }}</span>
+            <span>{{ .Label }}</span>
+        </a>
+        {{ end }}
+        {{ range .NavGroups }}
+        <div class="sidebar-group-label">{{ .Label }}</div>
+        {{ range .Items }}
+        <a href="{{ .Path }}" class="sidebar-link" data-path="{{ .Path }}"
+           hx-get="{{ .Path }}" hx-target="#page" hx-select="#page"
+           hx-swap="outerHTML transition:true" hx-push-url="true" hx-boost="false"
+        >
+            <span class="sidebar-icon">{{ icon .Icon }}</span>
+            <span>{{ .Label }}</span>
+        </a>
+        {{ end }}
+        {{ end }}
+    </nav>
+    <div class="sidebar-bottom">
+        {{ if .CurrentUser }}
+        <a href="/profile" class="sidebar-link" data-path="/profile"
+           hx-get="/profile" hx-target="#page" hx-select="#page"
+           hx-swap="outerHTML transition:true" hx-push-url="true" hx-boost="false"
+        >
+            <span class="sidebar-icon">{{ icon "profile" }}</span>
+            <span>Profile</span>
+        </a>
+        <form method="POST" action="/auth/logout">
+            <button type="submit" class="sidebar-link sidebar-link--danger">
+                <span class="sidebar-icon">{{ icon "logout" }}</span>
+                <span>Sign out</span>
+            </button>
+        </form>
+        {{ else if .AuthProviders }}
+        <a href="/login" class="sidebar-link">
+            <span class="sidebar-icon">{{ icon "login" }}</span>
+            <span>Sign in</span>
+        </a>
+        {{ end }}
+    </div>
+</aside>
+
+<!-- Mobile Drawer Overlay -->
+<div class="drawer-backdrop" id="drawer-backdrop"></div>
+<aside class="drawer" id="drawer">
+    <nav class="drawer-nav">
+        {{ range .NavPrimary }}
+        <a href="{{ .Path }}" class="drawer-link" data-path="{{ .Path }}"
+           hx-get="{{ .Path }}" hx-target="#page" hx-select="#page"
+           hx-swap="outerHTML transition:true" hx-push-url="true" hx-boost="false"
+        >
+            <span class="drawer-icon">{{ icon .Icon }}</span>
+            <span>{{ .Label }}</span>
+        </a>
+        {{ end }}
+        {{ range .NavGroups }}
+        <div class="drawer-group-label">{{ .Label }}</div>
+        {{ range .Items }}
+        <a href="{{ .Path }}" class="drawer-link" data-path="{{ .Path }}"
+           hx-get="{{ .Path }}" hx-target="#page" hx-select="#page"
+           hx-swap="outerHTML transition:true" hx-push-url="true" hx-boost="false"
+        >
+            <span class="drawer-icon">{{ icon .Icon }}</span>
+            <span>{{ .Label }}</span>
+        </a>
+        {{ end }}
+        {{ end }}
+        <div class="drawer-divider"></div>
+        {{ if .CurrentUser }}
+        <a href="/profile" class="drawer-link" data-path="/profile"
+           hx-get="/profile" hx-target="#page" hx-select="#page"
+           hx-swap="outerHTML transition:true" hx-push-url="true" hx-boost="false"
+        >
+            <span class="drawer-icon">{{ icon "profile" }}</span>
+            <span>Profile</span>
+        </a>
+        <form method="POST" action="/auth/logout">
+            <button type="submit" class="drawer-link drawer-link--danger">
+                <span class="drawer-icon">{{ icon "logout" }}</span>
+                <span>Sign out</span>
+            </button>
+        </form>
+        {{ else if .AuthProviders }}
+        <a href="/login" class="drawer-link">
+            <span class="drawer-icon">{{ icon "login" }}</span>
+            <span>Sign in</span>
+        </a>
+        {{ end }}
+    </nav>
+</aside>
+
+<!-- Mobile Bottom Tabs -->
+<nav class="bottom-tabs" id="bottom-tabs">
+    {{ range .NavPrimary }}
+    <a href="{{ .Path }}" class="tab-item" data-path="{{ .Path }}"
+       hx-get="{{ .Path }}" hx-target="#page" hx-select="#page"
+       hx-swap="outerHTML transition:true" hx-push-url="true" hx-boost="false"
+    >
+        <span class="tab-icon">{{ icon .Icon }}</span>
+        <span class="tab-label">{{ .Label }}</span>
+    </a>
+    {{ end }}
+    {{ if .CurrentUser }}
+    <a href="/profile" class="tab-item" data-path="/profile"
+       hx-get="/profile" hx-target="#page" hx-select="#page"
+       hx-swap="outerHTML transition:true" hx-push-url="true" hx-boost="false"
+    >
+        <span class="tab-icon">{{ icon "profile" }}</span>
+        <span class="tab-label">Profile</span>
+    </a>
+    {{ else if .AuthProviders }}
+    <a href="/login" class="tab-item" data-path="/login">
+        <span class="tab-icon">{{ icon "login" }}</span>
+        <span class="tab-label">Sign in</span>
+    </a>
+    {{ end }}
+</nav>
+
+<script>
+(function() {
+    // --- Active link highlighting ---
+    // Map child paths to their parent nav item
+    var pathAliases = {
+        '/books': '/library',
+        '/reader': '/library'
+    };
+
+    function syncNav() {
+        var path = location.pathname;
+        // Resolve aliases: /books/123 → /library, /reader/123 → /library
+        var resolved = path;
+        for (var prefix in pathAliases) {
+            if (path.startsWith(prefix)) {
+                resolved = pathAliases[prefix];
+                break;
+            }
+        }
+
+        document.querySelectorAll('[data-path]').forEach(function(el) {
+            var p = el.dataset.path;
+            var active = (p === resolved) || (p !== '/' && resolved.startsWith(p));
+            el.classList.toggle('active', active);
+        });
+    }
+    syncNav();
+    document.body.addEventListener('htmx:pushedIntoHistory', syncNav);
+    document.body.addEventListener('htmx:afterSwap', syncNav);
+
+    // --- Drawer ---
+    var toggle = document.getElementById('drawer-toggle');
+    var drawer = document.getElementById('drawer');
+    var backdrop = document.getElementById('drawer-backdrop');
+
+    function openDrawer() {
+        drawer.classList.add('open');
+        backdrop.classList.add('open');
+        document.body.style.overflow = 'hidden';
+    }
+    function closeDrawer() {
+        drawer.classList.remove('open');
+        backdrop.classList.remove('open');
+        document.body.style.overflow = '';
+    }
+
+    toggle.addEventListener('click', function() {
+        drawer.classList.contains('open') ? closeDrawer() : openDrawer();
+    });
+    backdrop.addEventListener('click', closeDrawer);
+
+    // Close drawer on nav
+    drawer.querySelectorAll('a').forEach(function(link) {
+        link.addEventListener('click', closeDrawer);
+    });
+
+    // Swipe from left edge to open, swipe left to close
+    var touchStartX = 0;
+    document.addEventListener('touchstart', function(e) {
+        touchStartX = e.touches[0].clientX;
+    }, { passive: true });
+    document.addEventListener('touchend', function(e) {
+        var dx = e.changedTouches[0].clientX - touchStartX;
+        if (touchStartX < 24 && dx > 60) openDrawer();
+        if (drawer.classList.contains('open') && dx < -60) closeDrawer();
+    }, { passive: true });
+})();
+</script>
+{{ end }}

@@ -1,0 +1,29 @@
+{{ define "original_chapters" }}
+<section id="original-chapters" class="chapter-list"
+         hx-get="/originals/{{ .OriginalID }}/chapters-partial"
+         hx-trigger="sse:original.chapter_fetched, every 15s"
+         hx-swap="outerHTML transition:false">
+    {{ if .Chapters }}
+    <div class="section-header">
+        <h2 class="section-title">Latest Chapters</h2>
+        {{ if gt .ChapterCount 10 }}
+        <a href="/originals/{{ .OriginalID }}/chapters" class="btn btn--small"
+           hx-boost="false"
+           hx-get="/originals/{{ .OriginalID }}/chapters"
+           hx-target="#page"
+           hx-select="#page"
+           hx-swap="outerHTML transition:true"
+           hx-push-url="true"
+        >Show All</a>
+        {{ end }}
+    </div>
+    <div class="chapter-grid">
+        {{ range .Chapters }}
+        {{ template "partials/chapter_item" . }}
+        {{ end }}
+    </div>
+    {{ else }}
+    <h2 class="section-title">Fetched Chapters (0)</h2>
+    {{ end }}
+</section>
+{{ end }}

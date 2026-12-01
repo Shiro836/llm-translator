@@ -1,0 +1,15 @@
+[Unit]
+Description=LLM Translator V2
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=forsen
+WorkingDirectory=/home/forsen/repos/llm_translator/backend
+ExecStart=/home/forsen/repos/llm_translator/backend/server
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

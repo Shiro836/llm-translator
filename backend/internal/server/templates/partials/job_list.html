@@ -1,0 +1,54 @@
+{{ define "job_list" }}
+<div id="job-list"
+     hx-get="/jobs/batch/{{ .Batch.ID }}/jobs-partial"
+     hx-trigger="sse:job.status_changed, sse:job.progress, every 15s"
+     hx-swap="outerHTML transition:false">
+
+    <div class="batch-summary">
+        <span class="page-subtitle">{{ len .Jobs }} jobs</span>
+        {{ if .CanManageJobs }}
+        <div class="batch-actions">
+            {{ if .HasFailed }}
+            <button class="btn btn--retry"
+                    hx-post="/api/batches/{{ .Batch.ID }}/retry"
+                    hx-swap="none">Retry Failed</button>
+            {{ end }}
+            {{ if .HasActive }}
+            <button class="btn btn--cancel"
+                    hx-post="/api/batches/{{ .Batch.ID }}/cancel"
+                    hx-swap="none"
+                    hx-confirm="Cancel all active jobs in this batch?">Cancel All</button>
+            {{ end }}
+        </div>
+        {{ end }}
+    </div>
+
+    {{ if .Jobs }}
+    <div class="job-list-rows">
+        {{ range .Jobs }}
+        <div class="job-row job-row--{{ .Status }}">
+            <div class="job-status-dot job-dot--{{ .Status }}"></div>
+            <div class="job-info">
+                <span class="job-type">{{ .JobType }}{{ if .Label }} — {{ .Label }}{{ end }}</span>
+                {{ if .Progress }}
+                <span class="job-progress-text">{{ .Progress.Message }}</span>
+                {{ end }}
+                {{ if .Error }}
+                <span class="job-error">{{ deref .Error }}</span>
+                {{ end }}
+            </div>
+            <div class="job-meta">
+                {{ if .Progress }}
+                <div class="job-progress-bar-wrap">
+                    <div class="job-progress-bar" style="width: {{ percent .Progress.Current .Progress.Total }}%"></div>
+                </div>
+                {{ end }}
+                <span class="job-status-label">{{ .Status }}</span>
+                {{ if .Attempts }}<span class="job-attempts">attempt {{ .Attempts }}/{{ .MaxRetries }}</span>{{ end }}
+            </div>
+        </div>
+        {{ end }}
+    </div>
+    {{ end }}
+</div>
+{{ end }}

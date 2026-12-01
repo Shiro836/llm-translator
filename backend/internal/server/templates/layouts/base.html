@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#06060a">
+    <title>{{ block "title" . }}LLM Translator{{ end }}</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="/static/js/htmx.min.js" defer></script>
+    <script src="/static/js/htmx-ext-sse.js" defer></script>
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        htmx.config.globalViewTransitions = true;
+        htmx.config.scrollIntoViewOnBoost = false;
+    });
+
+    // DEBUG: find duplicate view-transition-names
+    if (document.startViewTransition) {
+        var _svt = document.startViewTransition.bind(document);
+        document.startViewTransition = function(cb) {
+            function findDupes(label) {
+                var names = {};
+                document.querySelectorAll('[style*="view-transition-name"]').forEach(function(el) {
+                    var m = el.style.viewTransitionName;
+                    if (m) { (names[m] = names[m] || []).push(el); }
+                });
+                // also check computed styles for CSS-assigned names
+                document.querySelectorAll('.app-header,.sidebar,.bottom-tabs,.book-cover-wrap,.book-detail-cover-wrap,.chapter-title>span,.reader-title>span').forEach(function(el) {
+                    var n = getComputedStyle(el).viewTransitionName;
+                    if (n && n !== 'none') { (names[n] = names[n] || []).push(el); }
+                });
+                for (var k in names) {
+                    if (names[k].length > 1) console.error('[VT-DUPE] ' + label + ': "' + k + '" x' + names[k].length, names[k]);
+                }
+            }
+            findDupes('BEFORE swap');
+            var wrapped = function() {
+                var result = cb();
+                findDupes('AFTER swap');
+                return result;
+            };
+            var vt = _svt(wrapped);
+            vt.ready.catch(function(e) { console.error('[VT] REJECTED', e.message); });
+            return vt;
+        };
+    }
+
+    document.addEventListener('click', function(e) {
+        // Save scroll when leaving library via book card
+        if (e.target.closest('.book-card')) {
+            sessionStorage.setItem('libraryScroll', window.scrollY);
+            sessionStorage.setItem('libraryURL', location.pathname + location.search);
+            return;
+        }
+        // Save scroll when entering reader via chapter item
+        if (e.target.closest('.chapter-item')) {
+            sessionStorage.setItem('chapterScroll', window.scrollY);
+            sessionStorage.setItem('chapterURL', location.pathname + location.search);
+            return;
+        }
+        // Pagination — flag scroll to top
+        if (e.target.closest('.pagination-btn')) {
+            sessionStorage.setItem('scrollToTop', '1');
+            return;
+        }
+        // Nav Library link — clear saved state (fresh start)
+        var navLink = e.target.closest('[data-path]');
+        if (navLink && navLink.dataset.path === '/library') {
+            sessionStorage.removeItem('libraryScroll');
+            sessionStorage.removeItem('libraryURL');
+        }
+    });
+
+    // Sync search input with URL after any htmx settle (covers history restore)
+    document.addEventListener('htmx:afterSettle', function() {
+        var q = new URLSearchParams(location.search).get('q') || '';
+        var input = document.querySelector('.search-input');
+        if (input && input.value !== q) input.value = q;
+    });
+
+    // Restore scroll after swap — only for full page navigations (target=#page)
+    document.addEventListener('htmx:afterSwap', function(e) {
+        if (e.detail.target && e.detail.target.id !== 'page') return;
+
+        // Pagination — scroll to top
+        if (sessionStorage.getItem('scrollToTop')) {
+            sessionStorage.removeItem('scrollToTop');
+            window.scrollTo({ top: 0, behavior: 'instant' });
+            return;
+        }
+        var path = location.pathname;
+        if (path === '/library') {
+            // Back to library — restore saved scroll
+            var saved = sessionStorage.getItem('libraryScroll');
+            if (saved) {
+                window.scrollTo({ top: parseInt(saved), behavior: 'instant' });
+                sessionStorage.removeItem('libraryScroll');
+            }
+        } else {
+            // Back from reader — restore chapter scroll
+            var chapterURL = sessionStorage.getItem('chapterURL');
+            var chapterSaved = sessionStorage.getItem('chapterScroll');
+            if (chapterSaved && chapterURL === path + location.search) {
+                window.scrollTo({ top: parseInt(chapterSaved), behavior: 'instant' });
+                sessionStorage.removeItem('chapterScroll');
+                sessionStorage.removeItem('chapterURL');
+            } else {
+                // New page — scroll to top
+                window.scrollTo({ top: 0, behavior: 'instant' });
+            }
+        }
+    });
+
+    // Disable browser autocomplete globally
+    function killAutocomplete(root) {
+        root.querySelectorAll('input:not([autocomplete])').forEach(function(el) {
+            el.setAttribute('autocomplete', 'off');
+        });
+    }
+    document.addEventListener('DOMContentLoaded', function() { killAutocomplete(document); });
+    document.addEventListener('htmx:afterSwap', function(e) { killAutocomplete(e.detail.target); });
+
+    // Close <dialog> on backdrop click (not on text selection drag)
+    var dialogMouseDownTarget = null;
+    document.addEventListener('mousedown', function(e) { dialogMouseDownTarget = e.target; });
+    document.addEventListener('click', function(e) {
+        if (e.target.tagName === 'DIALOG' && e.target.open && dialogMouseDownTarget === e.target) {
+            e.target.close();
+        }
+    });
+    </script>
+</head>
+<body>
+    {{ template "partials/nav" . }}
+
+    <div class="app-layout">
+        <main class="content">
+            <div id="page">
+                {{ block "content" . }}{{ end }}
+            </div>
+        </main>
+    </div>
+</body>
+</html>

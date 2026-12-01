@@ -1,0 +1,73 @@
+{{ define "import_site_form" }}
+{{ if .Error }}
+<div class="glossary-notice import-notice">{{ .Error }}</div>
+{{ end }}
+<div class="site-creds">
+    {{ range .Sites }}
+    <div class="site-cred">
+        <span class="site-cred-name">{{ .Name }}</span>
+        {{ if .HasCookie }}
+        <span class="site-cred-state site-cred-state--saved">cookie configured ✓ <code>{{ .ConfigKey }}</code></span>
+        {{ else }}
+        <span class="site-cred-state">no cookie — set <code>{{ .ConfigKey }}</code> in <code>cfg.yaml</code> and restart</span>
+        {{ end }}
+    </div>
+    {{ else }}
+    <div class="site-cred-state">No translation sites are registered.</div>
+    {{ end }}
+</div>
+<p class="dialog-hint">The site is behind a login: the import sends the Cookie header of your logged-in session, taken
+    from <code>sites.cookies.&lt;site&gt;</code> in <code>cfg.yaml</code> (gitignored, never rendered back, never
+    logged). Copy the whole <code>cookie</code> request header from your browser's DevTools when you re-login.
+    DDoS-Guard cookies are bound to your IP — if the site answers with a challenge, put fresh ones there.</p>
+
+<div class="dialog-field">
+    <label class="dialog-label" for="import-site-url">Book page URL on the translation site</label>
+    <input id="import-site-url" type="url" name="url" class="dialog-input dialog-input--full"
+           placeholder="https://ifreedom.su/ranobe/...">
+</div>
+
+<div class="dialog-range">
+    <div class="dialog-field" style="flex:1">
+        <label class="dialog-label" for="import-site-from">From chapter (site numbering)</label>
+        <input id="import-site-from" type="number" name="from" class="dialog-input dialog-input--full" value="1" min="1">
+    </div>
+    <div class="dialog-field" style="flex:1">
+        <label class="dialog-label" for="import-site-to">To chapter</label>
+        <input id="import-site-to" type="number" name="to" class="dialog-input dialog-input--full" placeholder="211" min="1">
+    </div>
+</div>
+<p class="dialog-hint">There is no limit on the range: the preview only reads the book page and the chapter list, and
+    maps every chapter by its number. Each chapter is then fetched by its own import job, one after another.</p>
+
+<div class="dialog-field">
+    <label class="dialog-label" for="import-site-offset">Ordinal offset</label>
+    <input id="import-site-offset" type="number" name="offset" class="dialog-input dialog-input--full" value="0">
+    <p class="dialog-hint">Expected ordinal = chapter number on the site + offset. The alignment pass may override it per chapter.</p>
+</div>
+
+<div class="dialog-field">
+    <label class="dialog-label"><input type="checkbox" name="align" value="1" checked> Align each chapter with the original (LLM, one small call inside its import job)</label>
+    <label class="dialog-label"><input type="checkbox" name="overwrite" value="1"> Overwrite existing translations</label>
+    <label class="dialog-label"><input type="checkbox" name="skip_missing" value="1"> Skip chapters without an original chapter</label>
+    <label class="dialog-label"><input type="checkbox" name="batch" value="1" checked> Batch download (one request per group of chapters, where the site offers it)</label>
+    <label class="dialog-label"><input type="checkbox" name="refresh" value="1"> Refresh (ignore the cached pages)</label>
+    <p class="dialog-hint">Alignment compares the first <em>and last</em> sentences of the fetched chapter with the
+        originals ±3 around its expected ordinal: that places the chapter, and notices text the site truncated. It runs
+        inside the import job, which is the only place that has the chapter's text. A chapter the aligner cannot place
+        is not imported — its job fails with the reason on the <a href="/jobs">jobs page</a>. Without alignment the
+        import makes no LLM call at all.</p>
+    <p class="dialog-hint">ifreedom.su hands a subscribed session up to 100 chapters in ONE download («Скачать» tab),
+        which turns a 211-chapter import into 3 requests instead of 211. The downloaded chapters go into the page cache,
+        and the per-chapter import jobs read them from there. If the site asks for a captcha, open the book page in your
+        browser, pass it in the «Скачать» tab and retry the failed job. Untick the box to fetch every chapter page
+        separately (slower, and the site throttles).</p>
+    <p class="dialog-hint">Pages fetched from the site are cached (chapters for a day, the chapter list for ten
+        minutes), so re-running a preview or a failed import does not download them again. Tick “Refresh” to fetch
+        them anew.</p>
+    <p class="dialog-hint">The site is an <strong>auth wall</strong>: with an expired or missing session it returns the
+        same URL with the chapter shortened — no error, no marker, the text just stops. A page that carries the login
+        prompt is refused outright; anything else is imported, and a shortened ending is recorded as a quality flag on
+        the chapter (the quality check that runs after every import looks at the ending too).</p>
+</div>
+{{ end }}

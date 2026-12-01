@@ -1,0 +1,107 @@
+{{ define "title" }}Glossary — {{ .BookTitle }}{{ end }}
+
+{{ define "content" }}
+<a href="{{ .BackLink.URL }}" class="back-link"
+   hx-boost="false"
+   hx-get="{{ .BackLink.URL }}"
+   hx-target="#page"
+   hx-select="#page"
+   hx-swap="outerHTML transition:true"
+   hx-push-url="true"
+>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+    {{ .BackLink.Label }}
+</a>
+
+<div class="page-header">
+    <div class="page-header-text">
+        <p class="page-label">Glossary</p>
+        <h1>{{ .BookTitle }}</h1>
+        <p class="page-subtitle">{{ .Total }} entries</p>
+    </div>
+</div>
+
+<form class="glossary-search" action="/books/{{ .BookID }}/glossary" method="GET">
+    <input
+        type="search"
+        name="q"
+        value="{{ .Search }}"
+        placeholder="Search terms..."
+        class="search-input"
+        style="flex:1"
+    >
+    <button type="submit" name="mode" value="" class="btn {{ if ne .Mode "semantic" }}btn--primary{{ else }}btn--import{{ end }}">Text</button>
+    <button type="submit" name="mode" value="semantic" class="btn {{ if eq .Mode "semantic" }}btn--primary{{ else }}btn--import{{ end }}">Semantic</button>
+</form>
+
+{{ if .CanEdit }}
+<details class="glossary-add">
+    <summary>Add entry</summary>
+    <form class="glossary-add-form"
+          hx-post="/books/{{ .BookID }}/glossary/entries"
+          hx-target="#glossary-list"
+          hx-swap="afterbegin"
+          hx-on::after-request="if (event.detail.successful) this.reset()">
+        <div class="glossary-form-head">
+            <input type="text" name="term_original" class="dialog-input" placeholder="original term" required>
+            <span class="glossary-card-arrow">→</span>
+            <input type="text" name="term_translated" class="dialog-input" placeholder="translation" required>
+            <select name="category" class="dialog-input">
+                <option value="">— category —</option>
+                {{ range .Categories }}<option value="{{ . }}">{{ . }}</option>{{ end }}
+            </select>
+        </div>
+        <div class="glossary-form-grid">
+            <label class="glossary-form-field">
+                <span class="dialog-label">Context</span>
+                <input type="text" name="context" class="dialog-input dialog-input--full">
+            </label>
+        </div>
+        {{ template "glossary_forms_grid" .NewEntry }}
+        <div class="glossary-form-actions">
+            <button type="submit" class="btn btn--sm btn--primary">Add</button>
+        </div>
+    </form>
+</details>
+{{ end }}
+
+<div id="glossary-results">
+{{ template "partials/pagination" .Pagination }}
+
+<div class="glossary-list" id="glossary-list">
+    {{ range .Entries }}
+    {{ template "glossary_entry" . }}
+    {{ end }}
+</div>
+
+{{ if not .Entries }}
+<div class="empty-state">
+    <h2>No entries</h2>
+    {{ if .Search }}
+    <p>No terms matching "{{ .Search }}"</p>
+    {{ else }}
+    <p>Glossary is empty. Start a translation to populate it{{ if .CanEdit }}, or add a term above{{ end }}.</p>
+    {{ end }}
+</div>
+{{ end }}
+
+{{ template "partials/pagination" .Pagination }}
+</div>
+
+<script>
+// Glossary entry writes answer 400/409 with a partial (validation error,
+// optimistic-concurrency conflict, delete refused). htmx does not swap error
+// responses by default — opt in for this page's endpoints only.
+if (!window.__glossaryErrorSwap) {
+    window.__glossaryErrorSwap = true;
+    document.body.addEventListener('htmx:beforeSwap', function(e) {
+        var path = (e.detail.pathInfo && e.detail.pathInfo.requestPath) || '';
+        var status = e.detail.xhr.status;
+        if (path.indexOf('/glossary/entries') !== -1 && (status === 400 || status === 409)) {
+            e.detail.shouldSwap = true;
+            e.detail.isError = false;
+        }
+    });
+}
+</script>
+{{ end }}

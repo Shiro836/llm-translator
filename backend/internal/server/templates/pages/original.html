@@ -1,0 +1,227 @@
+{{ define "title" }}{{ .Original.Title }} — LLM Translator{{ end }}
+
+{{ define "content" }}
+{{ template "partials/back_link" .BackLink }}
+
+<div class="book-detail" hx-ext="sse" sse-connect="/sse?topic=originals&original_id={{ .Original.ID }}">
+    <div class="book-detail-header">
+        <div id="original-cover" class="book-detail-cover-wrap" style="view-transition-name: cover-{{ .Original.ID }}"
+             hx-get="/originals/{{ .Original.ID }}/cover"
+             hx-trigger="sse:original.cover_updated"
+             hx-swap="innerHTML transition:false">
+            {{ if .Original.CoverURL }}
+            <img src="{{ deref .Original.CoverURL }}" alt="{{ .Original.Title }}" class="book-detail-cover">
+            {{ end }}
+        </div>
+        <div class="book-detail-info">
+            <div class="book-detail-badges">
+                <span class="badge badge--lang">{{ .Original.SourceLang }}</span>
+                <span class="badge badge--status">{{ .Original.Status }}</span>
+            </div>
+            <h1 class="book-detail-title">{{ .Original.Title }}</h1>
+            {{ if .Original.OriginalTitle }}
+            <p class="book-detail-original">{{ deref .Original.OriginalTitle }}</p>
+            {{ end }}
+            {{ if .Original.Author }}
+            <p class="book-detail-author">{{ deref .Original.Author }}</p>
+            {{ end }}
+            {{ if .Original.Description }}
+            <p class="book-detail-desc">{{ deref .Original.Description }}</p>
+            {{ end }}
+
+            <div class="book-detail-stats">
+                <div class="stat">
+                    <span class="stat-value">{{ len .Chapters }}</span>
+                    <span class="stat-label">Fetched</span>
+                </div>
+                {{ if .Original.TotalChapters }}
+                <div class="stat">
+                    <span class="stat-value">{{ derefInt .Original.TotalChapters }}</span>
+                    <span class="stat-label">Total</span>
+                </div>
+                {{ end }}
+            </div>
+
+        </div>
+    </div>
+
+    {{ if or .CanWriteOriginal .CanDeleteOriginal }}
+    <div class="detail-actions">
+        {{ if .CanWriteOriginal }}
+        <button type="button" class="btn btn--primary" onclick="document.getElementById('translate-dialog').showModal()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
+            Create Translation
+        </button>
+        <button type="button" class="btn btn--primary" onclick="document.getElementById('fetch-dialog').showModal()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Fetch Chapters
+        </button>
+        {{ if .Original.SourceURL }}
+        <form method="POST" action="/originals/{{ .Original.ID }}/refresh">
+            <button type="submit" class="btn btn--cancel">Refresh Metadata</button>
+        </form>
+        {{ end }}
+        {{ end }}
+        {{ if .CanDeleteOriginal }}
+        <button class="btn btn--cancel btn--sm"
+                hx-delete="/api/originals/{{ .Original.ID }}"
+                hx-confirm="Delete this original and ALL translations/chapters?"
+                hx-swap="none"
+                hx-on::after-request="if(event.detail.successful) window.location='/originals'">
+            Delete Original
+        </button>
+        {{ end }}
+    </div>
+    {{ end }}
+
+    {{ if .CanWriteOriginal }}
+    <dialog id="fetch-dialog" class="dialog">
+        <form method="POST" action="/originals/{{ .Original.ID }}/fetch">
+            <h3 class="dialog-title">Fetch Chapters</h3>
+            <p class="dialog-desc">Download chapter content from the source site.</p>
+            <div class="dialog-field">
+                <label class="dialog-label">Chapter range</label>
+                <div class="dialog-range">
+                    <input type="number" name="from" min="1" value="1" class="dialog-input" placeholder="From">
+                    <span class="dialog-range-sep">&ndash;</span>
+                    <input type="number" name="to" min="1" value="{{ if .Original.TotalChapters }}{{ derefInt .Original.TotalChapters }}{{ else }}9999{{ end }}" class="dialog-input" placeholder="To">
+                </div>
+            </div>
+            <label class="dialog-check">
+                <input type="checkbox" name="overwrite" value="1">
+                <span>Overwrite already fetched chapters</span>
+            </label>
+            <div class="dialog-actions">
+                <button type="button" class="btn btn--cancel" onclick="document.getElementById('fetch-dialog').close()">Cancel</button>
+                <button type="submit" class="btn btn--primary">Start Fetch</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog id="translate-dialog" class="dialog">
+        <form id="translate-form" method="POST" action="/originals/{{ .Original.ID }}/translate">
+            <h3 class="dialog-title">Create Translation</h3>
+            <p class="dialog-desc">Create a new translated book from this original.</p>
+            <div class="dialog-field">
+                <label class="dialog-label">Title</label>
+                <input type="text" id="tr-title" name="title" value="{{ .Original.Title }}" class="dialog-input dialog-input--full" required>
+            </div>
+            <div class="dialog-field">
+                <label class="dialog-label">Author</label>
+                <input type="text" id="tr-author" name="author" value="{{ if .Original.Author }}{{ deref .Original.Author }}{{ end }}" class="dialog-input dialog-input--full">
+            </div>
+            <div class="dialog-field">
+                <label class="dialog-label">Description</label>
+                <textarea id="tr-description" name="description" class="dialog-input dialog-input--full dialog-textarea" rows="3">{{ if .Original.Description }}{{ deref .Original.Description }}{{ end }}</textarea>
+            </div>
+            <div class="dialog-meta-translate">
+                <label class="dialog-label">Auto-translate fields</label>
+                <div class="dialog-meta-translate-row">
+                    <select id="tr-meta-endpoint" class="dialog-input dialog-input--full">
+                        {{ range .AllEndpoints }}
+                        <option value="{{ .ID }}">{{ .Name }}</option>
+                        {{ end }}
+                    </select>
+                    <button type="button" id="tr-meta-btn" class="btn btn--import" onclick="translateMeta()">Translate</button>
+                </div>
+            </div>
+            <div class="dialog-range">
+                <div class="dialog-field" style="flex:1">
+                    <label class="dialog-label">Target language</label>
+                    <select id="tr-lang" name="target_lang" class="dialog-input dialog-input--full">
+                        <option value="ru" selected>Russian</option>
+                        <option value="en">English</option>
+                    </select>
+                </div>
+                <div class="dialog-field" style="flex:1">
+                    <label class="dialog-label">Flow</label>
+                    <select name="flow" class="dialog-input dialog-input--full">
+                        {{ range .Flows }}
+                        <option value="{{ .ID }}">{{ .Name }} — {{ .Description }}</option>
+                        {{ end }}
+                    </select>
+                </div>
+            </div>
+            <div class="dialog-range">
+                <div class="dialog-field" style="flex:1">
+                    <label class="dialog-label">Agent Endpoint</label>
+                    <select id="tr-endpoint" name="agent_endpoint_id" class="dialog-input dialog-input--full">
+                        {{ range .Endpoints }}
+                        <option value="{{ .ID }}">{{ .Name }}</option>
+                        {{ end }}
+                    </select>
+                </div>
+                <div class="dialog-field" style="flex:1">
+                    <label class="dialog-label">Translation Endpoint</label>
+                    <select name="translation_endpoint_id" class="dialog-input dialog-input--full">
+                        {{ range .AllEndpoints }}
+                        <option value="{{ .ID }}">{{ .Name }}</option>
+                        {{ end }}
+                    </select>
+                </div>
+            </div>
+            <div class="dialog-actions">
+                <button type="button" class="btn btn--cancel" onclick="document.getElementById('translate-dialog').close()">Cancel</button>
+                <button type="submit" class="btn btn--primary">Create</button>
+            </div>
+        </form>
+    </dialog>
+    <script>
+    function translateMeta() {
+        var ep = document.getElementById('tr-meta-endpoint').value;
+        if (!ep) { alert('Select an endpoint for meta translation'); return; }
+        var btn = document.getElementById('tr-meta-btn');
+        btn.disabled = true;
+        btn.textContent = 'Translating...';
+        var lang = document.getElementById('tr-lang').value;
+        fetch('/api/translate-meta', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                endpoint_id: ep,
+                target_lang: lang,
+                title: document.getElementById('tr-title').value,
+                author: document.getElementById('tr-author').value,
+                description: document.getElementById('tr-description').value
+            })
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (data.error) { alert(data.error); return; }
+            if (data.title) document.getElementById('tr-title').value = data.title;
+            if (data.author) document.getElementById('tr-author').value = data.author;
+            if (data.description) document.getElementById('tr-description').value = data.description;
+        })
+        .catch(function(e) { alert('Failed: ' + e); })
+        .finally(function() {
+            btn.disabled = false;
+            btn.textContent = 'Translate Meta';
+        });
+    }
+    </script>
+    {{ end }}
+
+    {{ if .Translations }}
+    <section class="chapter-list" style="margin-bottom: 2rem">
+        <h2 class="section-title">Translations</h2>
+        <div class="chapter-grid">
+            {{ range .Translations }}
+            <a href="/books/{{ .ID }}" class="chapter-item"
+               hx-boost="false"
+               hx-get="/books/{{ .ID }}"
+               hx-target="#page"
+               hx-select="#page"
+               hx-swap="outerHTML transition:true"
+               hx-push-url="true"
+            >
+                <span class="chapter-ordinal">{{ .TargetLang }}</span>
+                <span class="chapter-title">{{ .Title }}</span>
+                <svg class="chapter-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            </a>
+            {{ end }}
+        </div>
+    </section>
+    {{ end }}
+
+    {{ template "original_chapters" . }}
+</div>
+{{ end }}

@@ -1,0 +1,29 @@
+{{ define "user_picker" }}
+<div class="user-picker" id="user-picker">
+    <input type="search"
+           name="q"
+           placeholder="Search users..."
+           class="dialog-input dialog-input--full"
+           hx-get="{{ .SearchURL }}"
+           hx-target="#user-picker-results"
+           hx-trigger="input changed delay:200ms"
+           hx-include="[name='q']"
+           autocomplete="off">
+    <div id="user-picker-results" class="user-picker-results">
+        {{ range .Users }}
+        <button type="button" class="user-picker-item"
+                hx-post="{{ $.GrantURL }}"
+                hx-vals='{"user_id":"{{ .ID }}"}'
+                hx-target="{{ $.RefreshTarget }}"
+                hx-swap="{{ $.RefreshSwap }}">
+            {{ if .AvatarURL }}
+            <img class="admin-user-avatar" src="{{ deref .AvatarURL }}" alt="" width="28" height="28">
+            {{ else }}
+            <div class="admin-user-avatar admin-user-avatar--placeholder" style="width:28px;height:28px;font-size:0.7rem">{{ slice .Username 0 1 }}</div>
+            {{ end }}
+            <span>{{ .Username }}</span>
+        </button>
+        {{ end }}
+    </div>
+</div>
+{{ end }}

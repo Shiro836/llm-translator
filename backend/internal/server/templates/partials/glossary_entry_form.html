@@ -1,0 +1,47 @@
+{{ define "glossary_entry_form" }}
+<form class="glossary-card glossary-card--editing" id="entry-{{ .Entry.ID }}"
+      hx-post="/books/{{ .BookID }}/glossary/entries/{{ .Entry.ID }}"
+      hx-target="#entry-{{ .Entry.ID }}"
+      hx-swap="outerHTML">
+    <input type="hidden" name="updated_at" value="{{ .UpdatedAt }}">
+
+    <div class="glossary-form-head">
+        <span class="glossary-card-original">{{ .Entry.TermOriginal }}</span>
+        <span class="glossary-card-arrow">→</span>
+        <input type="text" name="term_translated" class="dialog-input" value="{{ .Entry.TermTranslated }}" required>
+        <select name="category" class="dialog-input">
+            {{ $cur := derefGlossaryCategory .Entry.Category }}
+            <option value=""{{ if eq $cur "" }} selected{{ end }}>— category —</option>
+            {{ range .Categories }}
+            <option value="{{ . }}"{{ if eq (printf "%s" .) $cur }} selected{{ end }}>{{ . }}</option>
+            {{ end }}
+        </select>
+    </div>
+
+    <div class="glossary-form-grid">
+        <label class="glossary-form-field">
+            <span class="dialog-label">Context</span>
+            <input type="text" name="context" class="dialog-input dialog-input--full" value="{{ deref .Entry.Context }}">
+        </label>
+    </div>
+
+    {{ template "glossary_forms_grid" . }}
+
+    {{ if .Error }}<div class="glossary-card-error">{{ .Error }}</div>{{ end }}
+
+    <div class="glossary-form-actions">
+        {{ if .Stale }}
+        <button type="button" class="btn btn--sm btn--primary"
+                hx-get="/books/{{ .BookID }}/glossary/entries/{{ .Entry.ID }}/edit"
+                hx-target="#entry-{{ .Entry.ID }}"
+                hx-swap="outerHTML">Reload</button>
+        {{ else }}
+        <button type="submit" class="btn btn--sm btn--primary">Save</button>
+        {{ end }}
+        <button type="button" class="btn btn--sm btn--cancel"
+                hx-get="/books/{{ .BookID }}/glossary/entries/{{ .Entry.ID }}"
+                hx-target="#entry-{{ .Entry.ID }}"
+                hx-swap="outerHTML">Cancel</button>
+    </div>
+</form>
+{{ end }}

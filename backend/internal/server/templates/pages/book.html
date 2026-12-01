@@ -1,0 +1,349 @@
+{{ define "title" }}{{ .Book.Title }} — LLM Translator{{ end }}
+
+{{ define "content" }}
+{{ template "partials/back_link" .BackLink }}
+<div class="book-detail">
+    <div class="book-detail-header">
+        {{ if .Book.CoverURL }}
+        <div class="book-detail-cover-wrap" style="view-transition-name: cover-{{ .BookID }}">
+            <img src="{{ .Book.CoverURL }}" alt="{{ .Book.Title }}" class="book-detail-cover">
+        </div>
+        {{ end }}
+        <div class="book-detail-info">
+            <div class="book-detail-badges">
+                <span class="badge badge--lang">{{ .Book.TargetLang }}</span>
+                <span class="badge badge--status">{{ .Book.Status }}</span>
+                {{ range .Book.Genres }}
+                <span class="badge">{{ . }}</span>
+                {{ end }}
+            </div>
+            <h1 class="book-detail-title">{{ .Book.Title }}</h1>
+            {{ if .Book.OriginalTitle }}
+            <p class="book-detail-original">{{ .Book.OriginalTitle }}</p>
+            {{ end }}
+            {{ if .Book.Author }}
+            <p class="book-detail-author">{{ .Book.Author }}</p>
+            {{ end }}
+            {{ if .Book.Description }}
+            <p class="book-detail-desc">{{ .Book.Description }}</p>
+            {{ end }}
+
+            <div class="book-detail-stats">
+                <div class="stat">
+                    <span class="stat-value">{{ .Book.TranslatedCount }}</span>
+                    <span class="stat-label">Translated</span>
+                </div>
+                {{ if .Book.TotalChapters }}
+                <div class="stat">
+                    <span class="stat-value">{{ .Book.TotalChapters }}</span>
+                    <span class="stat-label">Total</span>
+                </div>
+                {{ end }}
+            </div>
+
+        </div>
+    </div>
+
+    <div class="detail-actions">
+        {{ if .Chapters }}
+        <a href="#book-chapters" class="btn btn--primary">Start Reading</a>
+        {{ end }}
+        <a href="/books/{{ .BookID }}/glossary" class="btn btn--import"
+           hx-boost="false"
+           hx-get="/books/{{ .BookID }}/glossary"
+           hx-target="#page"
+           hx-select="#page"
+           hx-swap="outerHTML transition:true"
+           hx-push-url="true"
+        >Glossary</a>
+        {{ if and .HasEndpoint .HasFlow }}
+        <button type="button" class="btn btn--import" onclick="document.getElementById('translate-dialog').showModal(); if (document.getElementById('translate-peak')) htmx.trigger('#translate-peak', 'peak-refresh')">Translate Chapters</button>
+        {{ end }}
+        {{ if .HasEndpoint }}
+        <button type="button" class="btn btn--import" onclick="document.getElementById('populate-dialog').showModal()">Populate Glossary</button>
+        <button type="button" class="btn btn--import" onclick="document.getElementById('refactor-dialog').showModal()">Refactor</button>
+        <button type="button" class="btn btn--import" onclick="document.getElementById('quality-dialog').showModal()">Check Quality</button>
+        {{ end }}
+        {{ if and .HasEndpoint .HasFlow }}{{ if .FlaggedCount }}
+        <button type="button" class="btn btn--cancel"
+                hx-post="/books/{{ .BookID }}/retranslate-flagged"
+                hx-swap="none"
+                hx-confirm="Retranslate the {{ .FlaggedCount }} flagged chapter(s) from scratch? The current translations will be replaced.">Retranslate Flagged ({{ .FlaggedCount }})</button>
+        {{ end }}{{ end }}
+        {{ if .CanWriteTranslatedBook }}
+        <button type="button" class="btn btn--import" onclick="document.getElementById('import-dialog').showModal()">Import Translation</button>
+        {{ end }}
+        {{ if .CanDeleteTranslatedBook }}
+        <button class="btn btn--cancel btn--sm"
+                hx-delete="/api/books/{{ .Book.ID }}"
+                hx-confirm="Delete this translation and all its chapters?"
+                hx-swap="none"
+                hx-on::after-request="if(event.detail.successful) window.location='/'">
+            Delete Book
+        </button>
+        {{ end }}
+    </div>
+
+    {{ if and .HasEndpoint .HasFlow }}
+    <dialog id="translate-dialog" class="dialog">
+        <form hx-post="/books/{{ .BookID }}/translate"
+              hx-swap="none"
+              hx-on::after-request="if(event.detail.elt === this && event.detail.successful){this.closest('dialog').close();}">
+            <h3 class="dialog-title">Translate Chapters</h3>
+            <p class="dialog-desc">Create translation jobs for a range of chapters. Already translated chapters are skipped unless you tick the box below; retranslated chapters replace the current translation. Chapters with a running job are always skipped.</p>
+            <div class="dialog-range">
+                <div class="dialog-field" style="flex:1">
+                    <label class="dialog-label">From chapter</label>
+                    <input type="number" name="from" class="dialog-input dialog-input--full" value="1" min="1" {{ if .OriginalChapterCount }}max="{{ .OriginalChapterCount }}"{{ end }} required>
+                </div>
+                <div class="dialog-field" style="flex:1">
+                    <label class="dialog-label">To chapter</label>
+                    <input type="number" name="to" class="dialog-input dialog-input--full" value="{{ .OriginalChapterCount }}" min="1" {{ if .OriginalChapterCount }}max="{{ .OriginalChapterCount }}"{{ end }} required>
+                </div>
+            </div>
+            <div class="dialog-field">
+                <label class="dialog-label"><input type="checkbox" name="retranslate" value="1"> Retranslate already translated chapters</label>
+            </div>
+            {{ if .EndpointChoices }}
+            <div class="dialog-field">
+                <label class="dialog-label" for="translate-endpoint">Endpoint</label>
+                <select id="translate-endpoint" name="endpoint_id" class="dialog-input dialog-input--full">
+                    {{ range .EndpointChoices }}
+                    <option value="{{ .ID }}"{{ if .Selected }} selected{{ end }}>{{ .Name }} — {{ .Model }}</option>
+                    {{ end }}
+                </select>
+                <p class="dialog-hint">Applies to this batch only; the book keeps its own endpoint. Each chapter records the model it was translated with.</p>
+                <div id="translate-peak"
+                     hx-get="/translate-peak"
+                     hx-include="#translate-endpoint"
+                     hx-trigger="load, change from:#translate-endpoint, peak-refresh"
+                     hx-swap="innerHTML transition:false"></div>
+            </div>
+            {{ end }}
+            {{ if .FlowChoices }}
+            <div class="dialog-field">
+                <label class="dialog-label" for="translate-flow">Flow</label>
+                <select id="translate-flow" name="flow" class="dialog-input dialog-input--full">
+                    {{ range .FlowChoices }}
+                    <option value="{{ .ID }}"{{ if .Selected }} selected{{ end }}>{{ .Name }} — {{ .Description }}</option>
+                    {{ end }}
+                </select>
+            </div>
+            {{ end }}
+            <div class="dialog-actions">
+                <button type="button" class="btn btn--cancel" onclick="document.getElementById('translate-dialog').close()">Cancel</button>
+                <button type="submit" class="btn btn--primary">Start</button>
+            </div>
+        </form>
+    </dialog>
+    <script>
+    // Peak-hours block of the translate dialog: the server writes UTC; add the
+    // viewer's own time next to it.
+    if (!window.__peakLocalTime) {
+        window.__peakLocalTime = true;
+        document.body.addEventListener('htmx:afterSwap', function(e) {
+            if (e.target.id !== 'translate-peak' || new Date().getTimezoneOffset() === 0) return;
+            var hm = function(iso) {
+                return new Date(iso).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', hour12: false});
+            };
+            e.target.querySelectorAll('time[data-local-time]').forEach(function(t) {
+                t.textContent += ' (' + hm(t.dateTime) + ' your time)';
+            });
+            e.target.querySelectorAll('[data-local-windows]').forEach(function(s) {
+                var ws = JSON.parse(s.dataset.localWindows);
+                s.textContent = 'Your time: ' + ws.map(function(w) { return hm(w[0]) + '–' + hm(w[1]); }).join(', ') + '.';
+            });
+        });
+    }
+    </script>
+    {{ end }}
+
+    {{ if .HasEndpoint }}
+    <dialog id="quality-dialog" class="dialog">
+        <form hx-post="/books/{{ .BookID }}/check-quality"
+              hx-swap="none"
+              hx-on::after-request="if(event.detail.successful){this.closest('dialog').close();}">
+            <h3 class="dialog-title">Check Quality</h3>
+            <p class="dialog-desc">Run the quality check over the translated chapters in a range. Each chapter costs one small LLM call; chapters with a running job are skipped.</p>
+            <div class="dialog-range">
+                <div class="dialog-field" style="flex:1">
+                    <label class="dialog-label">From chapter</label>
+                    <input type="number" name="from" class="dialog-input dialog-input--full" value="1" min="1" {{ if .OriginalChapterCount }}max="{{ .OriginalChapterCount }}"{{ end }} required>
+                </div>
+                <div class="dialog-field" style="flex:1">
+                    <label class="dialog-label">To chapter</label>
+                    <input type="number" name="to" class="dialog-input dialog-input--full" value="{{ .OriginalChapterCount }}" min="1" {{ if .OriginalChapterCount }}max="{{ .OriginalChapterCount }}"{{ end }} required>
+                </div>
+            </div>
+            <div class="dialog-actions">
+                <button type="button" class="btn btn--cancel" onclick="document.getElementById('quality-dialog').close()">Cancel</button>
+                <button type="submit" class="btn btn--primary">Start</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="populate-dialog" class="dialog">
+        <form hx-post="/books/{{ .BookID }}/populate-glossary"
+              hx-swap="none"
+              hx-on::after-request="if(event.detail.successful){this.closest('dialog').close();}">
+            <h3 class="dialog-title">Populate Glossary</h3>
+            <p class="dialog-desc">Mine already translated chapters for glossary terms. The agent registers terms exactly as the existing translation renders them. Chapters without a translation are skipped.</p>
+            <div class="dialog-range">
+                <div class="dialog-field" style="flex:1">
+                    <label class="dialog-label">From chapter</label>
+                    <input type="number" name="from" class="dialog-input dialog-input--full" value="1" min="1" {{ if .OriginalChapterCount }}max="{{ .OriginalChapterCount }}"{{ end }} required>
+                </div>
+                <div class="dialog-field" style="flex:1">
+                    <label class="dialog-label">To chapter</label>
+                    <input type="number" name="to" class="dialog-input dialog-input--full" value="{{ .OriginalChapterCount }}" min="1" {{ if .OriginalChapterCount }}max="{{ .OriginalChapterCount }}"{{ end }} required>
+                </div>
+            </div>
+            <div class="dialog-actions">
+                <button type="button" class="btn btn--cancel" onclick="document.getElementById('populate-dialog').close()">Cancel</button>
+                <button type="submit" class="btn btn--primary">Start</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="refactor-dialog" class="dialog">
+        <form hx-post="/books/{{ .BookID }}/refactor"
+              hx-swap="none"
+              hx-on::after-request="if(event.detail.successful){this.closest('dialog').close();}">
+            <h3 class="dialog-title">Refactor Chapters</h3>
+            <p class="dialog-desc">Revise existing translations according to your instructions. Chapters without a translation are skipped.</p>
+            <div class="dialog-range">
+                <div class="dialog-field" style="flex:1">
+                    <label class="dialog-label">From chapter</label>
+                    <input type="number" name="from" class="dialog-input dialog-input--full" value="1" min="1" {{ if .OriginalChapterCount }}max="{{ .OriginalChapterCount }}"{{ end }} required>
+                </div>
+                <div class="dialog-field" style="flex:1">
+                    <label class="dialog-label">To chapter</label>
+                    <input type="number" name="to" class="dialog-input dialog-input--full" value="{{ .OriginalChapterCount }}" min="1" {{ if .OriginalChapterCount }}max="{{ .OriginalChapterCount }}"{{ end }} required>
+                </div>
+            </div>
+            <div class="dialog-field">
+                <label class="dialog-label" for="refactor-instructions">Instructions</label>
+                <textarea id="refactor-instructions" name="instructions" class="dialog-input dialog-input--full dialog-textarea" rows="4" required
+                          placeholder="Например: сделай диалоги живее, замени «культиватор» на «совершенствующийся»"></textarea>
+                <p class="dialog-hint">Required. The agent changes only what the instructions ask for, keeps the rest of the translation and its glossary tags.</p>
+            </div>
+            <div class="dialog-actions">
+                <button type="button" class="btn btn--cancel" onclick="document.getElementById('refactor-dialog').close()">Cancel</button>
+                <button type="submit" class="btn btn--primary">Start</button>
+            </div>
+        </form>
+    </dialog>
+    {{ end }}
+
+    {{ if .CanWriteTranslatedBook }}
+    <dialog id="import-dialog" class="dialog dialog--wide">
+        <h3 class="dialog-title">Import Translation</h3>
+        <div class="import-tabs">
+            <button type="button" class="btn btn--tab is-active" id="import-tab-file-btn"
+                    onclick="showImportTab('file')">From a file</button>
+            <button type="button" class="btn btn--tab" id="import-tab-site-btn"
+                    hx-get="/books/{{ .BookID }}/import/site/form"
+                    hx-target="#import-site-form-fields"
+                    hx-swap="innerHTML"
+                    hx-trigger="click once"
+                    onclick="showImportTab('site')">From a translation site</button>
+        </div>
+        <div id="import-tab-file">
+        <form id="import-form" hx-encoding="multipart/form-data" hx-target="#import-preview" hx-swap="innerHTML">
+            <p class="dialog-desc">Upload an existing translation of this book. Chapters are stored as plain text and marked <span class="badge badge--imported">imported</span>. Nothing is sent to an LLM and the glossary is left untouched — after the import, run <strong>Populate Glossary</strong> over the imported range to build the glossary from these chapters.</p>
+
+            <div class="dialog-field">
+                <label class="dialog-label" for="import-mode">Input</label>
+                <select id="import-mode" name="mode" class="dialog-input dialog-input--full" required>
+                    <option value="zip">ZIP of .txt files (one file per chapter, number in the file name)</option>
+                    <option value="text">One .txt file, split by a chapter-heading regex</option>
+                </select>
+            </div>
+
+            <div class="dialog-field">
+                <label class="dialog-label" for="import-file">File (.zip or .txt, max 64 MiB)</label>
+                <input id="import-file" type="file" name="file" class="dialog-input dialog-input--full" accept=".zip,.txt" required>
+            </div>
+
+            <div class="dialog-field">
+                <label class="dialog-label" for="import-split-regex">Chapter-heading regex (text mode)</label>
+                <input id="import-split-regex" type="text" name="split_regex" class="dialog-input dialog-input--full" placeholder="^Глава\s+\d+">
+                <p class="dialog-hint">Every line matching this Go regex starts a new chapter and becomes its title. Required in text mode, ignored for ZIP uploads.</p>
+            </div>
+
+            <div class="dialog-field">
+                <label class="dialog-label" for="import-offset">Ordinal offset</label>
+                <input id="import-offset" type="number" name="offset" class="dialog-input dialog-input--full" value="0" required>
+                <p class="dialog-hint">Target ordinal = chapter number + offset. Use it when the upload starts at a prologue or the numbering is shifted.</p>
+            </div>
+
+            <div class="dialog-field">
+                <label class="dialog-label"><input type="checkbox" name="first_line_is_title" value="1"> First non-empty line of each file is the chapter title (ZIP mode)</label>
+                <label class="dialog-label"><input type="checkbox" name="overwrite" value="1"> Overwrite existing translations</label>
+                <label class="dialog-label"><input type="checkbox" name="skip_missing" value="1"> Skip chapters without an original chapter</label>
+                <p class="dialog-hint">A chapter can only be stored where the original exists. Without this box, an upload that overshoots the fetched originals is refused as a whole.</p>
+            </div>
+
+            <div id="import-preview" class="import-preview"></div>
+
+            <div class="dialog-actions">
+                <button type="button" class="btn btn--cancel" onclick="document.getElementById('import-dialog').close()">Close</button>
+                <button type="button" class="btn btn--primary"
+                        hx-post="/books/{{ .BookID }}/import/preview"
+                        hx-include="#import-form">Preview</button>
+            </div>
+        </form>
+        </div>
+
+        <div id="import-tab-site" hidden>
+        <form id="import-site-form" hx-target="#import-site-preview" hx-swap="innerHTML">
+            <p class="dialog-desc">Import an existing translation straight from a translation site. The chapters are
+                fetched with <em>your</em> cookies (without a valid session the site silently truncates chapters),
+                stored as plain text and marked <span class="badge badge--imported">imported</span>. Chapter numbers of
+                the translation rarely line up with the original, so the preview aligns them and flags pairs that look
+                wrong — nothing is written until you start the import.</p>
+
+            <div id="import-site-form-fields">
+                <p class="dialog-hint">Loading…</p>
+            </div>
+
+            <div id="import-site-preview" class="import-preview"></div>
+
+            <div class="dialog-actions">
+                <button type="button" class="btn btn--cancel" onclick="document.getElementById('import-dialog').close()">Close</button>
+                <button type="button" class="btn btn--primary"
+                        hx-post="/books/{{ .BookID }}/import/site/preview"
+                        hx-include="#import-site-form">Preview</button>
+            </div>
+        </form>
+        </div>
+    </dialog>
+    <script>
+    // Import dialog tabs: upload a file, or fetch from a translation site (§3.9).
+    function showImportTab(which) {
+        var file = which === 'file';
+        document.getElementById('import-tab-file').hidden = !file;
+        document.getElementById('import-tab-site').hidden = file;
+        document.getElementById('import-tab-file-btn').classList.toggle('is-active', file);
+        document.getElementById('import-tab-site-btn').classList.toggle('is-active', !file);
+    }
+
+    // The import endpoints answer 400 with the preview partial (bad upload,
+    // refused alignment). htmx does not swap error responses by default.
+    if (!window.__importErrorSwap) {
+        window.__importErrorSwap = true;
+        document.body.addEventListener('htmx:beforeSwap', function(e) {
+            var path = (e.detail.pathInfo && e.detail.pathInfo.requestPath) || '';
+            var status = e.detail.xhr.status;
+            if (path.indexOf('/import') !== -1 && (status === 400 || status === 500)) {
+                e.detail.shouldSwap = true;
+                e.detail.isError = false;
+            }
+        });
+    }
+    </script>
+    {{ end }}
+
+    {{ template "book_chapters" . }}
+</div>
+{{ end }}

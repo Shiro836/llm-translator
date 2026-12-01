@@ -1,0 +1,19 @@
+{{ define "partials/book_card" }}
+<a href="/books/{{ .ID }}" class="book-card"
+   hx-boost="false"
+   hx-get="/books/{{ .ID }}"
+   hx-target="#page"
+   hx-select="#page"
+   hx-swap="outerHTML transition:true"
+   hx-push-url="true"
+>
+    {{ template "partials/book_card_meta" . }}
+        <div class="book-footer">
+            <span class="book-lang">{{ .TargetLang }}</span>
+            {{ if .TotalChapters }}
+            <span class="book-progress">{{ .TranslatedCount }}/{{ .TotalChapters }}</span>
+            {{ end }}
+        </div>
+    </div>
+</a>
+{{ end }}

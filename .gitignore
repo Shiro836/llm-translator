@@ -1,0 +1,64 @@
+# If you prefer the allow list template instead of the deny list, see community template:
+# https://github.com/github/gitignore/blob/main/community/Golang/Go.AllowList.gitignore
+#
+# Binaries for programs and plugins
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binary, built with `go test -c`
+*.test
+
+# Code coverage profiles and other test artifacts
+*.out
+coverage.out
+coverage.html
+coverage.txt
+*.coverprofile
+profile.cov
+
+# Dependency directories (remove the comment below to include it)
+# vendor/
+
+# Go workspace file
+go.work
+go.work.sum
+
+# env file
+.env
+backend/cfg/cfg.yaml
+
+# Binaries
+backend/bin/
+backend/server
+backend/migrator
+
+# ONNX models (downloaded at runtime)
+backend/models/
+
+# Native libs (downloaded, not committed)
+backend/lib/
+
+# Node
+frontend/node_modules/
+frontend/.next/
+lnreader-plugin/node_modules/
+lnreader-plugin/dist/
+
+# Editor/IDE
+# .idea/
+# .vscode/
+
+llm-translator-backend.service
+llm-translator-frontend.service
+
+# Old codebase (kept locally for reference during rewrite)
+old/
+
+# Claude Code
+
+# A/B champion/challenger run outputs (translations, glossaries, logs)
+backend/ab_runs/
+.claude/worktrees/

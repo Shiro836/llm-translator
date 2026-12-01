@@ -1,0 +1,136 @@
+{{ define "title" }}Endpoints — LLM Translator{{ end }}
+
+{{ define "content" }}
+<div class="page-header">
+    <div class="page-header-text">
+        <p class="page-label">Configuration</p>
+        <h1>Endpoints</h1>
+        <p class="page-subtitle">{{ len .Endpoints }} LLM endpoints configured</p>
+    </div>
+    {{ if .CanManageEndpoints }}
+    <div class="page-actions">
+        <button type="button" class="btn btn--primary" onclick="document.getElementById('add-endpoint-dialog').showModal()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14m7-7H5"/></svg>
+            Add Endpoint
+        </button>
+    </div>
+    {{ end }}
+</div>
+
+{{ if .Endpoints }}
+<div class="endpoint-list">
+    {{ range .Endpoints }}
+    <div class="endpoint-card">
+        <div class="endpoint-header">
+            <h3 class="endpoint-name">{{ .Name }}</h3>
+            <div class="endpoint-badges">
+                <span class="badge badge--lang">{{ .APIType }}</span>
+                <span class="badge">{{ .ModelName }}</span>
+            </div>
+        </div>
+        <div class="endpoint-meta">
+            <span class="endpoint-url">{{ .BaseURL }}</span>
+            {{ if .MaxContextTokens }}<span class="endpoint-detail">{{ derefInt .MaxContextTokens }} ctx tokens</span>{{ end }}
+            <span class="endpoint-detail">{{ .MaxOutputTokens }} out tokens</span>
+            <span class="endpoint-detail">{{ .MaxConcurrent }} concurrent</span>
+        </div>
+        <div class="endpoint-actions">
+            <button class="btn btn--import btn--sm"
+                    hx-post="/api/endpoints/{{ .ID }}/test"
+                    hx-target="closest .endpoint-card"
+                    hx-select=".endpoint-test-result"
+                    hx-swap="beforeend"
+            >Test</button>
+            <button class="btn btn--cancel btn--sm"
+                    hx-delete="/api/endpoints/{{ .ID }}"
+                    hx-confirm="Delete endpoint {{ .Name }}?"
+                    hx-swap="none"
+                    hx-on::after-request="location.reload()"
+            >Delete</button>
+        </div>
+    </div>
+    {{ end }}
+</div>
+{{ else }}
+<div class="empty-state">
+    <div class="empty-icon">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+        </svg>
+    </div>
+    <h2>No endpoints configured</h2>
+    <p>Add an LLM endpoint to start translating.</p>
+</div>
+{{ end }}
+
+<dialog id="add-endpoint-dialog" class="dialog">
+    <form method="POST" action="/endpoints/create" autocomplete="off">
+        <h3 class="dialog-title">Add Endpoint</h3>
+        <p class="dialog-desc">Configure an OpenAI-compatible LLM endpoint.</p>
+
+        <div class="dialog-field">
+            <label class="dialog-label">Name</label>
+            <input type="text" name="name" class="dialog-input dialog-input--full" placeholder="e.g. DeepSeek V3" required>
+        </div>
+
+        <div class="dialog-field">
+            <label class="dialog-label">Base URL</label>
+            <input type="text" name="base_url" class="dialog-input dialog-input--full" placeholder="https://api.deepseek.com/v1" required autocomplete="off">
+        </div>
+
+        <div class="dialog-field">
+            <label class="dialog-label">API Key</label>
+            <div class="input-reveal">
+                <input type="text" name="api_key" class="dialog-input dialog-input--full dialog-input--secret" placeholder="sk-..." required autocomplete="new-password">
+                <button type="button" class="input-reveal-btn" onclick="toggleSecret(this)" aria-label="Show/hide">
+                    <svg class="eye-open" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <svg class="eye-closed" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <div class="dialog-range">
+            <div class="dialog-field" style="flex:1">
+                <label class="dialog-label">API Type</label>
+                <select name="api_type" class="dialog-input dialog-input--full">
+                    <option value="openai">OpenAI (generic)</option>
+                    <option value="deepseek">DeepSeek (OpenAI-compatible)</option>
+                    <option value="qwen-mt">Qwen-MT (translation)</option>
+                </select>
+            </div>
+            <div class="dialog-field" style="flex:1">
+                <label class="dialog-label">Model Name</label>
+                <input type="text" name="model_name" class="dialog-input dialog-input--full" placeholder="deepseek-chat" required>
+            </div>
+        </div>
+
+        <div class="dialog-range">
+            <div class="dialog-field" style="flex:1">
+                <label class="dialog-label">Context Tokens</label>
+                <input type="number" name="max_context_tokens" class="dialog-input dialog-input--full" value="32000">
+            </div>
+            <div class="dialog-field" style="flex:1">
+                <label class="dialog-label">Max Output Tokens</label>
+                <input type="number" name="max_output_tokens" class="dialog-input dialog-input--full" value="32768" min="1" required>
+                <p class="dialog-hint">Sent as <code>max_tokens</code> on every call. One chapter must fit in it — a truncated answer fails the job instead of being repaired. Agent endpoints: 32768; Qwen-MT: 8192.</p>
+            </div>
+            <div class="dialog-field" style="flex:1">
+                <label class="dialog-label">Max Concurrent</label>
+                <input type="number" name="max_concurrent" class="dialog-input dialog-input--full" value="2" min="1">
+            </div>
+        </div>
+
+        <div class="dialog-actions">
+            <button type="button" class="btn btn--cancel" onclick="document.getElementById('add-endpoint-dialog').close()">Cancel</button>
+            <button type="submit" class="btn btn--primary">Add</button>
+        </div>
+    </form>
+</dialog>
+<script>
+function toggleSecret(btn) {
+    var input = btn.parentElement.querySelector('input');
+    btn.classList.toggle('active');
+    input.classList.toggle('revealed');
+}
+</script>
+{{ end }}

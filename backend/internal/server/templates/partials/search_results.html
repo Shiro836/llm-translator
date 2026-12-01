@@ -1,0 +1,27 @@
+{{ define "search_results" }}
+{{ if .Error }}
+<div class="search-error">{{ .Error }}</div>
+{{ else if .Results }}
+<div class="search-results-grid">
+    {{ range .Results }}
+    <div class="search-result-card">
+        {{ if .CoverURL }}
+        <img src="{{ .CoverURL }}" alt="{{ .Title }}" class="search-result-cover" loading="lazy">
+        {{ else }}
+        <div class="search-result-cover search-result-cover--placeholder">
+            <span>{{ slice .Title 0 1 }}</span>
+        </div>
+        {{ end }}
+        <div class="search-result-info">
+            <h3 class="search-result-title">{{ .Title }}</h3>
+            {{ if .Author }}<p class="search-result-author">{{ .Author }}</p>{{ end }}
+            {{ if .TotalChapters }}<p class="search-result-chapters">{{ .TotalChapters }} chapters</p>{{ end }}
+        </div>
+        <form method="POST" action="/sites/{{ .SiteID }}/books/{{ .BookID }}/import">
+            <button type="submit" class="btn btn--import">Import</button>
+        </form>
+    </div>
+    {{ end }}
+</div>
+{{ end }}
+{{ end }}

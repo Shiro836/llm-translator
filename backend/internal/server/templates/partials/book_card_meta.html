@@ -1,0 +1,7 @@
+{{ define "partials/book_card_meta" }}
+    {{ template "partials/book_cover" . }}
+    <div class="book-meta">
+        <h2 class="book-title">{{ .Title }}</h2>
+        {{ if .OriginalTitle }}<p class="book-original-title">{{ .OriginalTitle }}</p>{{ end }}
+        {{ if .Author }}<p class="book-author">{{ .Author }}</p>{{ end }}
+{{ end }}

@@ -1,0 +1,23 @@
+{{ define "title" }}{{ if .Batch.Name }}{{ deref .Batch.Name }}{{ else }}Batch{{ end }} — LLM Translator{{ end }}
+
+{{ define "content" }}
+<div hx-ext="sse" sse-connect="/sse?topic=jobs&batch_id={{ .Batch.ID }}">
+
+{{ template "partials/back_link" .BackLink }}
+
+<div class="page-header">
+    <div class="page-header-text">
+        <p class="page-label">Batch</p>
+        <h1>{{ if .Batch.Name }}{{ deref .Batch.Name }}{{ else }}Batch{{ end }}</h1>
+    </div>
+</div>
+
+<div id="job-list"
+     hx-get="/jobs/batch/{{ .Batch.ID }}/jobs-partial"
+     hx-trigger="sse:job.status_changed, sse:job.progress, every 15s"
+     hx-swap="outerHTML transition:false">
+    {{ template "job_list" . }}
+</div>
+
+</div>
+{{ end }}

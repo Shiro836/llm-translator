@@ -1,0 +1,30 @@
+{{ define "source_book_detail" }}
+{{ if .Error }}
+<div class="search-error">{{ .Error }}</div>
+{{ else }}
+<div class="source-detail-panel">
+    <div class="source-detail-header">
+        {{ if .CoverURL }}
+        <img src="{{ .CoverURL }}" alt="{{ .Title }}" class="source-detail-cover">
+        {{ end }}
+        <div class="source-detail-info">
+            <h2 class="source-detail-title">{{ .Title }}</h2>
+            {{ if .Author }}<p class="source-detail-author">{{ .Author }}</p>{{ end }}
+            <div class="source-detail-meta">
+                {{ if .TotalChapters }}<span class="badge">{{ .TotalChapters }} chapters</span>{{ end }}
+                {{ if .ChapterCount }}<span class="badge">{{ .ChapterCount }} fetched</span>{{ end }}
+            </div>
+            {{ if .Description }}
+            <p class="source-detail-desc">{{ .Description }}</p>
+            {{ end }}
+            <form method="POST" action="/sites/{{ .SiteID }}/books/{{ .BookID }}/import" style="margin-top: 0.75rem">
+                <button type="submit" class="btn btn--primary">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14m7-7H5"/></svg>
+                    Import to Library
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{{ end }}
+{{ end }}

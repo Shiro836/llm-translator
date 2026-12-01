@@ -1,0 +1,122 @@
+{{ define "title" }}{{ .Title }} — LLM Translator{{ end }}
+
+{{ define "content" }}
+<a href="{{ .BackURL }}" class="back-link" id="reader-back"
+   hx-boost="false"
+   hx-get="{{ .BackURL }}"
+   hx-target="#page"
+   hx-select="#page"
+   hx-swap="outerHTML transition:true"
+   hx-push-url="true"
+>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+    {{ .BackLabel }}
+</a>
+<script>
+(function() {
+    var saved = sessionStorage.getItem('chapterURL');
+    if (saved) {
+        var el = document.getElementById('reader-back');
+        el.href = saved;
+        el.setAttribute('hx-get', saved);
+        el.setAttribute('hx-push-url', 'true');
+        htmx.process(el);
+    }
+})();
+</script>
+
+<article class="reader">
+    <header class="reader-header">
+        <span class="reader-ordinal">Chapter {{ .Ordinal }}{{ if .Imported }} <span class="badge badge--imported">imported</span>{{ end }}</span>
+        <h1 class="reader-title"><span style="view-transition-name: ch-title-{{ .Ordinal }}">{{ .Title }}</span></h1>
+    </header>
+
+    {{ if .QualityFlags }}
+    <div class="reader-quality-notice">
+        <strong>Quality check:</strong>
+        {{ range .QualityFlags }}<span class="import-status import-status--blocked" title="{{ .Detail }}">{{ .Flag }}</span> {{ end }}
+        <p class="dialog-hint">{{ range .QualityFlags }}{{ .Detail }} {{ end }}</p>
+    </div>
+    {{ end }}
+
+    <div class="reader-content" id="reader-content">
+        {{ .Content }}
+    </div>
+
+    <p class="reader-provenance dialog-hint">
+        {{ if .TranslatedBy }}Translated by <strong>{{ .TranslatedBy }}</strong>{{ if .TranslatedByFlow }} ({{ .TranslatedByFlow }} flow){{ end }}{{ if .TranslatedByEndpoint }} · endpoint {{ .TranslatedByEndpoint }}{{ end }}
+        {{ else if .Imported }}Imported translation — not produced by a model.
+        {{ else }}Translated by — (recorded before this was tracked){{ end }}
+    </p>
+    {{ if .GlossaryJSON }}
+    <div class="gl-popover" id="gl-popover" hidden>
+        <div class="gl-popover-term"><span class="gl-popover-translated"></span> <span class="gl-popover-category"></span></div>
+        <div class="gl-popover-original"></div>
+        <div class="gl-popover-context"></div>
+        <a class="gl-popover-link" href="{{ .GlossaryURL }}">Open glossary →</a>
+    </div>
+    <script>
+    (function() {
+        var data = {{ .GlossaryJSON }};
+        var pop = document.getElementById('gl-popover');
+        var content = document.getElementById('reader-content');
+        if (!pop || !content) return;
+        function hide() { pop.hidden = true; }
+        content.addEventListener('click', function(ev) {
+            var el = ev.target.closest('.gl');
+            if (!el) { hide(); return; }
+            var info = data[el.getAttribute('data-entry-id')];
+            if (!info) { hide(); return; }
+            pop.querySelector('.gl-popover-translated').textContent = info.t;
+            pop.querySelector('.gl-popover-category').textContent = info.c ? '· ' + info.c : '';
+            pop.querySelector('.gl-popover-original').textContent = info.o;
+            pop.querySelector('.gl-popover-context').textContent = info.x || '';
+            var link = pop.querySelector('.gl-popover-link');
+            link.href = {{ .GlossaryURL }} + '?q=' + encodeURIComponent(info.o);
+            var rect = el.getBoundingClientRect();
+            pop.hidden = false;
+            var top = rect.bottom + window.scrollY + 6;
+            var left = Math.min(rect.left + window.scrollX, window.scrollX + document.documentElement.clientWidth - pop.offsetWidth - 12);
+            pop.style.top = top + 'px';
+            pop.style.left = Math.max(12, left) + 'px';
+            ev.stopPropagation();
+        });
+        document.addEventListener('click', function(ev) { if (!pop.contains(ev.target)) hide(); });
+        document.addEventListener('keydown', function(ev) { if (ev.key === 'Escape') hide(); });
+    })();
+    </script>
+    {{ end }}
+
+    <nav class="reader-nav">
+        {{ if .PrevURL }}
+        <a href="{{ .PrevURL }}" class="btn btn--cancel"
+           hx-boost="false"
+           hx-get="{{ .PrevURL }}"
+           hx-target="#page"
+           hx-select="#page"
+           hx-swap="outerHTML transition:true"
+           hx-push-url="true"
+        >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+            Prev
+        </a>
+        {{ else }}
+        <span></span>
+        {{ end }}
+
+        {{ if .NextURL }}
+        <a href="{{ .NextURL }}" class="btn btn--primary"
+           hx-boost="false"
+           hx-get="{{ .NextURL }}"
+           hx-target="#page"
+           hx-select="#page"
+           hx-swap="outerHTML transition:true"
+           hx-push-url="true"
+        >
+            Next
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+        </a>
+        {{ end }}
+    </nav>
+</article>
+{{ end }}

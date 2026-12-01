@@ -1,0 +1,30 @@
+server:
+  host: "0.0.0.0"
+  port: 8182
+
+database:
+  url: "postgres://llm_translator:llm_translator@localhost:5434/llm_translator_v2?sslmode=disable"
+  max_open_conns: 25
+  max_idle_conns: 5
+  migrations_dir: "migrations"
+
+auth:
+  jwt_secret: "change-me-to-a-random-base64-string"
+  session_ttl: "720h"
+  registration_open: false
+  base_url: "http://localhost:8182"
+  google_client_id: ""
+  google_client_secret: ""
+
+# Translation sites the "From site" import reads (§3.9). One Cookie header per
+# site, keyed by the site ID used by internal/transfetcher.
+#
+# Copy the whole `cookie` request header of a logged-in session from your
+# browser's DevTools. cfg.yaml is gitignored — the cookie never goes into the
+# repo, and it is never rendered back into a page or written to a log. Without
+# an entry the import refuses to fetch (the site only serves paywalled stubs
+# anonymously) and names the missing key. DDoS-Guard cookies are bound to your
+# IP: if the site answers with a challenge, paste fresh ones here and restart.
+sites:
+  cookies:
+    ifreedom: "wordpress_logged_in_...=...; __ddg1_=..."

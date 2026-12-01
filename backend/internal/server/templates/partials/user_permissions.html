@@ -1,0 +1,67 @@
+{{ define "user_permissions" }}
+<div class="perm-panel" id="perm-panel-inner">
+    <div class="perm-panel-header">
+        <div class="admin-user-info">
+            {{ if .User.AvatarURL }}
+            <img class="admin-user-avatar" src="{{ deref .User.AvatarURL }}" alt="" width="36" height="36">
+            {{ else }}
+            <div class="admin-user-avatar admin-user-avatar--placeholder">{{ slice .User.Username 0 1 }}</div>
+            {{ end }}
+            <div>
+                <span class="admin-user-name">{{ .User.Username }}</span>
+            </div>
+        </div>
+        <button class="btn btn--cancel btn--sm" onclick="document.getElementById('perm-panel').innerHTML=''">Close</button>
+    </div>
+
+    {{ if .Permissions }}
+    <table class="perm-table">
+        <thead>
+            <tr><th>Action</th><th>Resource</th><th>Scope</th><th>Via</th><th></th></tr>
+        </thead>
+        <tbody>
+            {{ range .Permissions }}
+            <tr>
+                <td><span class="badge">{{ .Action }}</span></td>
+                <td>{{ .ResourceType }}</td>
+                <td>{{ if .ResourceID }}{{ .ResourceID }}{{ else }}global{{ end }}</td>
+                <td class="perm-group">{{ .GroupName }}</td>
+                <td>
+                    <button class="btn btn--cancel btn--sm"
+                            hx-post="/admin/users/{{ $.User.ID }}/revoke"
+                            hx-vals='{"action":"{{ .Action }}","resource_type":"{{ .ResourceType }}"{{ if .ResourceID }},"resource_id":"{{ .ResourceID }}"{{ end }}}'
+                            hx-target="#perm-panel"
+                            hx-swap="innerHTML"
+                            hx-confirm="Revoke {{ .Action }} {{ .ResourceType }}?">x</button>
+                </td>
+            </tr>
+            {{ end }}
+        </tbody>
+    </table>
+    {{ else }}
+    <p class="perm-empty">No permissions granted.</p>
+    {{ end }}
+
+    <form class="perm-grant-form"
+          hx-post="/admin/users/{{ .User.ID }}/grant"
+          hx-target="#perm-panel"
+          hx-swap="innerHTML">
+        <select name="action" class="dialog-input" required>
+            <option value="read">read</option>
+            <option value="write">write</option>
+            <option value="delete">delete</option>
+            <option value="manage" selected>manage</option>
+        </select>
+        <select name="resource_type" class="dialog-input" required>
+            <option value="original">original</option>
+            <option value="translated_book">translated_book</option>
+            <option value="endpoint">endpoint</option>
+            <option value="job">job</option>
+            <option value="glossary">glossary</option>
+            <option value="role">role</option>
+        </select>
+        <input type="text" name="resource_id" class="dialog-input" placeholder="resource ID (blank = global)" style="flex:1">
+        <button type="submit" class="btn btn--primary btn--sm">Grant</button>
+    </form>
+</div>
+{{ end }}

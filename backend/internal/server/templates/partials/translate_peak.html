@@ -1,0 +1,12 @@
+{{ define "translate_peak" }}
+<div class="peak-info{{ if .Warn }} peak-info--warn{{ end }}">
+    {{ if .InPeak }}
+    <p class="peak-info__status"><strong>Peak hours now</strong> — {{ .Provider }} bills {{ .Multiplier }}× until <time datetime="{{ .AtISO }}" data-local-time>{{ .At }}</time> ({{ .Wait }}). Chapters translated before then cost {{ .Multiplier }}× as much.</p>
+    {{ else if .Warn }}
+    <p class="peak-info__status"><strong>Peak hours start {{ .Wait }}</strong> at <time datetime="{{ .AtISO }}" data-local-time>{{ .At }}</time> — chapters still running then are billed {{ .Multiplier }}×.</p>
+    {{ else }}
+    <p class="peak-info__status">Off-peak now. Next peak: <time datetime="{{ .AtISO }}" data-local-time>{{ .At }}</time> ({{ .Wait }}).</p>
+    {{ end }}
+    <p class="dialog-hint">{{ .Provider }} peak hours ({{ .Multiplier }}× price): {{ .Windows }} UTC, {{ .Days }}; all other hours are off-peak. <span data-local-windows="{{ .LocalWindows }}"></span> {{ .Note }}</p>
+</div>
+{{ end }}

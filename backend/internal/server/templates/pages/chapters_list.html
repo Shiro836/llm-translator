@@ -1,0 +1,46 @@
+{{ define "title" }}Chapters — {{ .ParentName }}{{ end }}
+
+{{ define "content" }}
+{{ template "partials/back_link" .BackLink }}
+
+<div class="page-header">
+    <div class="page-header-text">
+        <h1>{{ if .FlaggedOnly }}Flagged Chapters{{ else }}All Chapters{{ end }} ({{ .Total }})</h1>
+    </div>
+    {{ if .BookID }}
+    <div class="page-actions">
+        {{ if .FlaggedOnly }}
+        <a href="/books/{{ .BookID }}/chapters" class="btn btn--small"
+           hx-boost="false"
+           hx-get="/books/{{ .BookID }}/chapters"
+           hx-target="#page"
+           hx-select="#page"
+           hx-swap="outerHTML transition:true"
+           hx-push-url="true"
+        >Show All</a>
+        {{ else if .FlaggedCount }}
+        <a href="/books/{{ .BookID }}/chapters?flagged=1" class="btn btn--small"
+           hx-boost="false"
+           hx-get="/books/{{ .BookID }}/chapters?flagged=1"
+           hx-target="#page"
+           hx-select="#page"
+           hx-swap="outerHTML transition:true"
+           hx-push-url="true"
+        >Flagged only ({{ .FlaggedCount }})</a>
+        {{ end }}
+    </div>
+    {{ end }}
+</div>
+
+{{ template "partials/pagination" .Pagination }}
+
+<section class="chapter-list">
+    <div class="chapter-grid">
+        {{ range .Chapters }}
+        {{ template "partials/chapter_item" . }}
+        {{ end }}
+    </div>
+</section>
+
+{{ template "partials/pagination" .Pagination }}
+{{ end }}

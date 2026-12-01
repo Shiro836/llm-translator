@@ -1,0 +1,89 @@
+{{ define "import_site_preview" }}
+{{ if .Error }}
+<div class="glossary-notice import-notice">{{ .Error }}</div>
+{{ end }}
+{{ if .Result }}
+<div class="import-summary">
+    Queued {{ .Result.Jobs }} import job(s) for chapters {{ .Result.From }}–{{ .Result.To }} (batch “{{ .Result.Batch }}”).
+    {{ if .Result.Downloads }}The chapters arrive in {{ .Result.Downloads }} batch download(s) of up to
+    {{ .Result.BatchSize }} chapters each; every import job then reads its chapter from the cache.{{ end }}
+    Chapters appear as they are fetched; paywalled ones fail with a reason on the
+    <a href="/jobs">jobs page</a>. Next step: run <strong>Populate Glossary</strong> over the imported range.
+</div>
+{{ end }}
+{{ if .Book }}
+<div class="import-site-meta">
+    <strong>{{ .Book.Title }}</strong>
+    {{ if .Book.SourceLang }}<span class="import-status">original: {{ .Book.SourceLang }}</span>{{ end }}
+    <span class="import-status">{{ .Book.TotalChapters }} chapters on {{ .SiteName }}</span>
+</div>
+{{ end }}
+{{ if .Unnumbered }}
+<div class="glossary-notice import-notice">{{ .Unnumbered }} chapter link(s) on the site state no chapter number
+    (a typo in the title and the URL, e.g. «лава 5141.»). They cannot be placed and are not imported — fetch them
+    with a separate one-chapter import once the site fixes the title.</div>
+{{ end }}
+{{ if .Plan }}
+{{ if .Refused }}
+<div class="glossary-notice import-notice"><strong>{{ .Plan.NoOriginalCount }} of the requested chapters have no fetched
+    original chapter</strong>, so nothing can be imported yet: a translated chapter always belongs to an original one.
+    Open the <a href="/originals/{{ .OriginalID }}">original book</a> and run <strong>Fetch Chapters</strong> for at least
+    this range, wait for the fetch jobs, then preview again — or tick “Skip chapters without an original chapter” to
+    import only the ones that exist.</div>
+{{ end }}
+<div class="import-counts">
+    <span class="import-status import-status--ok">{{ .Plan.OKCount }} to import</span>
+    {{ if .Plan.OverwriteCount }}<span class="import-status import-status--overwrite">{{ .Plan.OverwriteCount }} overwrite</span>{{ end }}
+    {{ if .Plan.ExistsCount }}<span class="import-status import-status--skip">{{ .Plan.ExistsCount }} already translated</span>{{ end }}
+    {{ if .Plan.SkippedCount }}<span class="import-status import-status--skip">{{ .Plan.SkippedCount }} skipped</span>{{ end }}
+    {{ if .Plan.NoOriginalCount }}<span class="import-status import-status--blocked">{{ .Plan.NoOriginalCount }} without an original</span>{{ end }}
+    <span class="import-status">offset {{ .Plan.Offset }}</span>
+</div>
+{{ if .Batch }}
+<p class="dialog-hint"><strong>{{ .Batch.Groups }} batch download(s)</strong> of up to {{ .Batch.Size }} chapter(s) each:
+    the site hands out whole groups of chapters in one request, so this import makes {{ .Batch.Groups }} request(s)
+    instead of one per chapter. Every chapter is written into the page cache, and its import job — alignment, quality
+    check — runs exactly as it would after a per-page fetch. Untick “batch download” in the form to fetch the
+    pages one by one instead.</p>
+{{ end }}
+<p class="dialog-hint">The mapping below is by chapter number + offset. Each chapter is fetched by its own import job,
+    which{{ if .Aligned }} aligns it with the originals ±3 around that ordinal (it may land one ordinal off) and{{ end }}
+    stores it unless the site answered with its login prompt — the site is an <strong>auth wall</strong> and shortens
+    chapters silently, so a short ending is flagged on the chapter instead of being thrown away. Failures appear per
+    chapter on the <a href="/jobs">jobs page</a>.</p>
+<div class="import-table-wrap">
+    <table class="import-table">
+        <thead>
+            <tr>
+                <th>Site ch.</th>
+                <th>→ Ordinal</th>
+                <th>Translated title</th>
+                <th>Original title</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{ range .Plan.Rows }}
+            <tr>
+                <td>{{ .Number }}</td>
+                <td>{{ .Ordinal }}</td>
+                <td>{{ if .Title }}{{ .Title }}{{ else }}<span class="import-dim">—</span>{{ end }}</td>
+                <td>{{ if .OriginalTitle }}{{ .OriginalTitle }}{{ else }}<span class="import-dim">—</span>{{ end }}</td>
+                <td><span class="import-status {{ .StatusClass }}">{{ .StatusLabel }}</span></td>
+            </tr>
+            {{ end }}
+        </tbody>
+    </table>
+</div>
+{{ if not .Refused }}
+{{ range .Plan.Importable }}
+<input type="hidden" name="map" value="{{ .Number }}:{{ .Ordinal }}">
+{{ end }}
+<button type="button" class="btn btn--primary import-commit"
+        hx-post="/books/{{ .BookID }}/import/site"
+        hx-include="#import-site-form"
+        hx-target="#import-site-preview"
+        hx-swap="innerHTML">Start import ({{ len .Plan.Importable }} chapter(s))</button>
+{{ end }}
+{{ end }}
+{{ end }}

@@ -1,0 +1,53 @@
+{{ define "import_preview" }}
+{{ if .Error }}
+<div class="glossary-notice import-notice">{{ .Error }}</div>
+{{ end }}
+{{ if .Result }}
+<div class="import-summary">
+    Imported {{ .Result.Imported }} chapter(s){{ if .Result.Skipped }}, skipped {{ .Result.Skipped }}{{ end }}.
+    Next step: run <strong>Populate Glossary</strong> over the imported range to build the glossary from these chapters.
+</div>
+{{ end }}
+{{ if .Plan }}
+<div class="import-counts">
+    <span class="import-status import-status--ok">{{ .Plan.OKCount }} to import</span>
+    {{ if .Plan.OverwriteCount }}<span class="import-status import-status--overwrite">{{ .Plan.OverwriteCount }} overwrite</span>{{ end }}
+    {{ if .Plan.ExistsCount }}<span class="import-status import-status--skip">{{ .Plan.ExistsCount }} already translated</span>{{ end }}
+    {{ if .Plan.SkippedCount }}<span class="import-status import-status--skip">{{ .Plan.SkippedCount }} skipped</span>{{ end }}
+    {{ if .Plan.NoOriginalCount }}<span class="import-status import-status--blocked">{{ .Plan.NoOriginalCount }} without an original</span>{{ end }}
+    <span class="import-status">offset {{ .Plan.Offset }}</span>
+</div>
+<div class="import-table-wrap">
+    <table class="import-table">
+        <thead>
+            <tr>
+                <th>File #</th>
+                <th>→ Ordinal</th>
+                <th>Imported title</th>
+                <th>Original title</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{ range .Plan.Rows }}
+            <tr>
+                <td>{{ .Number }}</td>
+                <td>{{ .Ordinal }}</td>
+                <td>{{ if .Title }}{{ .Title }}{{ else }}<span class="import-dim">—</span>{{ end }}</td>
+                <td>{{ if .OriginalTitle }}{{ .OriginalTitle }}{{ else }}<span class="import-dim">—</span>{{ end }}</td>
+                <td><span class="import-status {{ .StatusClass }}">{{ .StatusLabel }}</span></td>
+            </tr>
+            {{ end }}
+        </tbody>
+    </table>
+</div>
+{{ if not .Refused }}
+<button type="button" class="btn btn--primary import-commit"
+        hx-post="/books/{{ .BookID }}/import"
+        hx-include="#import-form"
+        hx-encoding="multipart/form-data"
+        hx-target="#import-preview"
+        hx-swap="innerHTML">Commit import</button>
+{{ end }}
+{{ end }}
+{{ end }}

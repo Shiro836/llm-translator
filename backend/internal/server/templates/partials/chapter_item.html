@@ -1,0 +1,15 @@
+{{ define "partials/chapter_item" }}
+<a href="{{ .URL }}" class="chapter-item"
+   hx-boost="false"
+   hx-get="{{ .URL }}"
+   hx-target="#page"
+   hx-select="#page"
+   hx-swap="outerHTML transition:true"
+   hx-push-url="true"
+>
+    <span class="chapter-ordinal">{{ .Ordinal }}</span>
+    <span class="chapter-title"><span style="view-transition-name: ch-title-{{ .Ordinal }}">{{ .Title }}</span></span>
+    <span class="chapter-meta">{{ if .Imported }}<span class="badge badge--imported">imported</span>{{ end }}{{ if .Model }}<span class="badge badge--model" title="{{ if .Endpoint }}{{ .Endpoint }}{{ else }}endpoint row no longer exists{{ end }}">{{ .Model }}{{ if .Flow }} · {{ .Flow }}{{ end }}</span>{{ end }}{{ range .Flags }}<span class="import-status import-status--blocked" title="{{ .Detail }}">{{ .Flag }}</span>{{ end }}</span>
+    <svg class="chapter-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+</a>
+{{ end }}
